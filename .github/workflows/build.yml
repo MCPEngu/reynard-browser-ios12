@@ -18,17 +18,17 @@ on:
       build_normal_ipa:
         description: Build normal IPA
         required: false
-        default: true
+        default: false
         type: boolean
       build_trollstore_tipa:
         description: Build TrollStore TIPA
         required: false
-        default: true
+        default: false
         type: boolean
       build_jailbroken_ipa:
         description: Build Jailbroken IPA
         required: false
-        default: true
+        default: false
         type: boolean
       build_jailbroken_deb:
         description: Build Jailbroken DEB
@@ -60,7 +60,7 @@ on:
       build_jailbroken_ipa:
         description: Build Jailbroken IPA
         required: false
-        default: true
+        default: false
         type: boolean
       build_jailbroken_deb:
         description: Build Jailbroken DEB
@@ -99,7 +99,7 @@ jobs:
             const isPush = process.env.EVENT_NAME === 'push';
             const buildNormalIpa = !isPush && process.env.BUILD_NORMAL_IPA === 'true';
             const buildTrollstoreTipa = !isPush && process.env.BUILD_TROLLSTORE_TIPA === 'true';
-            const buildJailbrokenIpa = isPush ? true : process.env.BUILD_JAILBROKEN_IPA === 'true';
+            const buildJailbrokenIpa = !isPush && process.env.BUILD_JAILBROKEN_IPA === 'true';
             const buildJailbrokenDeb = isPush ? true : process.env.BUILD_JAILBROKEN_DEB === 'true';
 
             if (buildNormalIpa || buildTrollstoreTipa) {
@@ -128,7 +128,7 @@ jobs:
   build:
     needs: prepare
     if: ${{ needs.prepare.outputs.should_build == 'true' }}
-    name: "${{ matrix.variant == 'standard' && 'Build Standard / TrollStore' || 'Build Jailbroken' }}"
+    name: "${{ matrix.variant == 'standard' && 'Build Standard / TrollStore' || 'Build Jailbroken (iOS 12 .deb)' }}"
     runs-on: macos-26
     strategy:
       fail-fast: false
