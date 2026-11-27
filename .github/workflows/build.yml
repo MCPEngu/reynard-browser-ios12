@@ -3,7 +3,7 @@ name: Build Reynard
 on:
   push:
     branches:
-      - ios12
+      - main
   workflow_call:
     inputs:
       checkout_ref:
