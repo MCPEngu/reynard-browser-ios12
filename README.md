@@ -2,7 +2,10 @@
 
 # Reynard Browser
 
-Reynard is a **Gecko-based** web browser for iOS 13+.
+> [!NOTE]
+> This is an unofficial iOS 12 port fork ([MCPEngu/reynard-browser-ios12](https://github.com/MCPEngu/reynard-browser-ios12)) of [minh-ton/reynard-browser](https://github.com/minh-ton/reynard-browser), originally created by [Minh Ton](https://github.com/minh-ton).
+
+Reynard is a **Gecko-based** web browser for iOS 12+ (forked from upstream iOS 13+ support).
 
 Unlike other browsers on iOS that are forced to use Apple's **WebKit** engine (including Safari and all third-party browsers), Reynard uses **Gecko**. This is the same engine that powers the Firefox browser on desktop and Android devices.
 
@@ -32,9 +35,9 @@ Besides providing an **alternative, up-to-date browser engine**[^1], Reynard sup
 
 ## Installation
 
-The latest builds are available for download on the [Releases](https://github.com/minh-ton/reynard-browser/releases) page. Please note that this project is still in beta, so expect bugs and missing features.
+The latest builds are available for download on the [Releases](https://github.com/MCPEngu/reynard-browser-ios12/releases) page. Please note that this project is still in beta, so expect bugs and missing features.
 
-For common questions and troubleshooting, see the [FAQ](https://github.com/minh-ton/reynard-browser/issues/130).
+For common questions and troubleshooting, see the upstream [FAQ](https://github.com/minh-ton/reynard-browser/issues/130).
 
 Reynard is available as a standard build, a TrollStore build[^2], and a jailbroken build[^3], depending on your iOS version and installation method:
 
@@ -50,27 +53,32 @@ Reynard is available as a standard build, a TrollStore build[^2], and a jailbrok
     <tr>
       <td><a href="https://altstore.io/">AltStore</a> or <a href="https://sidestore.io/">SideStore</a></td>
       <td>iOS 17.4+</td>
-      <td><a href="https://github.com/minh-ton/reynard-browser/releases/latest/download/Reynard.ipa"><code>Reynard.ipa</code></a></td>
+      <td><a href="https://github.com/MCPEngu/reynard-browser-ios12/releases/latest/download/Reynard.ipa"><code>Reynard.ipa</code></a></td>
     </tr>
     <tr>
       <td><a href="https://github.com/opa334/TrollStore">TrollStore</a></td>
       <td>iOS 14 - 16.6.1, 17.0</td>
-      <td><a href="https://github.com/minh-ton/reynard-browser/releases/latest/download/Reynard-TrollStore.tipa"><code>Reynard-TrollStore.tipa</code></a></td>
+      <td><a href="https://github.com/MCPEngu/reynard-browser-ios12/releases/latest/download/Reynard-TrollStore.tipa"><code>Reynard-TrollStore.tipa</code></a></td>
     </tr>
     <tr>
       <td><a href="https://github.com/opa334/TrollStore">TrollStore</a></td>
       <td>Jailbroken iOS 14</td>
-      <td><a href="https://github.com/minh-ton/reynard-browser/releases/latest/download/Reynard-Jailbroken.ipa"><code>Reynard-Jailbroken.ipa</code></a></td>
+      <td><a href="https://github.com/MCPEngu/reynard-browser-ios12/releases/latest/download/Reynard-Jailbroken.ipa"><code>Reynard-Jailbroken.ipa</code></a></td>
     </tr>
     <tr>
       <td><a href="https://havoc.app/package/trollstorelite">TrollStore Lite</a></td>
       <td>Jailbroken iOS 16.7 - 16.7.16, 17.0.1+</td>
-      <td><a href="https://github.com/minh-ton/reynard-browser/releases/latest/download/Reynard-TrollStore.tipa"><code>Reynard-TrollStore.tipa</code></a></td>
+      <td><a href="https://github.com/MCPEngu/reynard-browser-ios12/releases/latest/download/Reynard-TrollStore.tipa"><code>Reynard-TrollStore.tipa</code></a></td>
     </tr>
     <tr>
       <td><a href="https://www.tigisoftware.com/default/?page_id=78">Filza File Manager</a> + <a href="https://github.com/akemin-dayo/AppSync">AppSync Unified</a></td>
       <td>Jailbroken iOS 13</td>
-      <td><a href="https://github.com/minh-ton/reynard-browser/releases/latest/download/Reynard-Jailbroken.ipa"><code>Reynard-Jailbroken.ipa</code></a></td>
+      <td><a href="https://github.com/MCPEngu/reynard-browser-ios12/releases/latest/download/Reynard-Jailbroken.ipa"><code>Reynard-Jailbroken.ipa</code></a></td>
+    </tr>
+    <tr>
+      <td><code>dpkg</code> / Sileo / Zebra</td>
+      <td>Jailbroken iOS 12</td>
+      <td><a href="https://github.com/MCPEngu/reynard-browser-ios12/releases/latest/download/Reynard-Jailbroken.deb"><code>Reynard-Jailbroken.deb</code></a></td>
     </tr>
   </tbody>
 </table>
@@ -85,7 +93,7 @@ Reynard is available as a standard build, a TrollStore build[^2], and a jailbrok
 
 Make sure to select **Keep App Extensions** during installation, as Reynard will not work without them.
 
-You can also [click here](https://altdirect.app/?url=https://github.com/minh-ton/reynard-browser/releases/download/0.0.1-a1/source.json&exclude=livecontainer,stikstore,trollapps,feather) to add the AltSource for Reynard to AltStore or SideStore.
+You can also [click here](https://altdirect.app/?url=https://github.com/MCPEngu/reynard-browser-ios12/releases/download/0.0.1-a1/source.json&exclude=livecontainer,stikstore,trollapps,feather) to add the AltSource for Reynard to AltStore or SideStore.
 
 > [!IMPORTANT]
 > - **LiveContainer is not supported** due to its own limitations.
@@ -102,8 +110,8 @@ To build the project, you'll need Xcode, [Python 3](https://www.python.org/downl
 Clone the repository.
 
 ```bash
-git clone --recursive https://github.com/minh-ton/reynard-browser
-cd reynard-browser
+git clone --recursive https://github.com/MCPEngu/reynard-browser-ios12
+cd reynard-browser-ios12
 ```
 
 Download Gecko and apply patches.
@@ -130,10 +138,15 @@ If you’ve come across this repository and find it interesting, I’d love to g
 
 You can also help translate Reynard into more languages, or support the time I spend working on the project through the links below.
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/F0F62BEUFD)
+
+Here is the original owner donation below:
+
 <a href="https://crowdin.com/project/reynard-browser"><img height="40" src="https://github.com/user-attachments/assets/5f00681e-c31a-4c7f-87fe-caaf67ee52d7" /></a>
 <a href="https://buymeacoffee.com/hnimnot"><img height="40" src="https://github.com/user-attachments/assets/ea72836b-3d60-4ffc-be93-d62d5df51047" /></a>
 
 ## Acknowledgements
+- [Minh Ton](https://github.com/minh-ton) / [reynard-browser](https://github.com/minh-ton/reynard-browser): original creator and upstream Reynard Browser project.
 - [LiveContainer](https://github.com/LiveContainer/LiveContainer): app extension handling and NSExtension usage.
 - [StikDebug](https://github.com/StephenDev0/StikDebug) and [idevice](https://github.com/jkcoxson/idevice): pairing-based JIT enablement support.
 - [TrollStore](https://github.com/opa334/TrollStore): spawning a binary as root and JIT enablement.
@@ -143,4 +156,4 @@ You can also help translate Reynard into more languages, or support the time I s
 
 ## License
 
-This project is licensed under the [GNU General Public License v3.0](https://github.com/minh-ton/reynard-browser/blob/main/LICENSE), except for the `patches` directory containing the modifications to the Firefox Gecko engine and therefore is licensed under the [Mozilla Public License 2.0](https://github.com/minh-ton/reynard-browser/blob/main/LICENSE.firefox).
+This project is licensed under the [GNU General Public License v3.0](https://github.com/MCPEngu/reynard-browser-ios12/blob/main/LICENSE), except for the `patches` directory containing the modifications to the Firefox Gecko engine and therefore is licensed under the [Mozilla Public License 2.0](https://github.com/MCPEngu/reynard-browser-ios12/blob/main/LICENSE.firefox).

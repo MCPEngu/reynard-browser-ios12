@@ -42,9 +42,9 @@ fi
 
 # I absolutely hate Apple for this
 # Why is my bundle identifier just become unavailable for no reason?
-plutil -replace CFBundleIdentifier -string "com.minh-ton.Reynard" "$APP_PATH/Info.plist"
-plutil -replace CFBundleIdentifier -string "com.minh-ton.Reynard.Helper" "$APP_PATH/PlugIns/Reynard Helper.appex/Info.plist"
-plutil -replace CFBundleIdentifier -string "com.minh-ton.Reynard.OpenIn" "$APP_PATH/PlugIns/OpenIn.appex/Info.plist"
+plutil -replace CFBundleIdentifier -string "com.mcpengu1.Reynard" "$APP_PATH/Info.plist"
+plutil -replace CFBundleIdentifier -string "com.mcpengu1.Reynard.Helper" "$APP_PATH/PlugIns/Reynard Helper.appex/Info.plist"
+plutil -replace CFBundleIdentifier -string "com.mcpengu1.Reynard.OpenIn" "$APP_PATH/PlugIns/OpenIn.appex/Info.plist"
 
 rm -rf "$WORK_DIR" "$ROOT_DIR/dist/$OUTPUT_NAME"
 mkdir -p "$WORK_DIR/Payload"
@@ -75,8 +75,24 @@ if [ "$BUILD_TYPE" = "--jailbroken" ]; then
 	# requires a paid Apple developer account because of using the free one we would have to replace the
 	# provisioning profile once every 7 days?). So this is a workaround for the issue where libhooker-based
 	# jailbreaks just refuse to load the adhoc signed dylib and cause the app to crash.
-	curl --location --output "Reynard-0.10.0.ipa" "https://github.com/minh-ton/reynard-browser/releases/download/0.10.0/Reynard.ipa" # 0.10.0 is the last one that is properly signed
-	unzip -p "Reynard-0.10.0.ipa" "Payload/Reynard.app/Frameworks/libswift_Concurrency.dylib" > "Payload/Reynard.app/Frameworks/libswift_Concurrency.dylib"
+	EXPECTED_SWIFT_CONCURRENCY_SHA256="cab2c1c922f659d8d96fb2b4b0717e646dca432895443998beadda9a3532386e"
+	TMP_CONCURRENCY="libswift_Concurrency.dylib.tmp"
+	mkdir -p "Payload/Reynard.app/Frameworks"
+	curl --fail --location --silent --show-error --output "Reynard-0.10.0.ipa" "https://github.com/minh-ton/reynard-browser/releases/download/0.10.0/Reynard.ipa" # 0.10.0 is the last one that is properly signed
+	unzip -p "Reynard-0.10.0.ipa" "Payload/Reynard.app/Frameworks/libswift_Concurrency.dylib" > "$TMP_CONCURRENCY"
+	if command -v shasum >/dev/null 2>&1; then
+		ACTUAL_SHA256="$(shasum -a 256 "$TMP_CONCURRENCY" | awk '{print $1}')"
+	else
+		ACTUAL_SHA256="$(sha256sum "$TMP_CONCURRENCY" | awk '{print $1}')"
+	fi
+	if [ "$ACTUAL_SHA256" != "$EXPECTED_SWIFT_CONCURRENCY_SHA256" ]; then
+		echo "Checksum mismatch for libswift_Concurrency.dylib: expected $EXPECTED_SWIFT_CONCURRENCY_SHA256, got $ACTUAL_SHA256" >&2
+		rm -f "Reynard-0.10.0.ipa" "$TMP_CONCURRENCY"
+		exit 1
+	fi
+	mv "$TMP_CONCURRENCY" "Payload/Reynard.app/Frameworks/libswift_Concurrency.dylib"
+	chmod 0755 "Payload/Reynard.app/Frameworks/libswift_Concurrency.dylib"
+	rm -f "Reynard-0.10.0.ipa"
 fi
 
 zip -r "../$OUTPUT_NAME" Payload -x "._*" -x ".DS_Store" -x "__MACOSX"

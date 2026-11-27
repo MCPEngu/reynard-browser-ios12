@@ -6,7 +6,7 @@ body:
 - type: markdown
   attributes:
     value: |
-      Before you fill out this question form, please **[search in GitHub Issues](https://github.com/minh-ton/reynard-browser/issues)** to see if your question has already been asked. If this is a bug that you are experiencing, please report it in a bug report instead of asking about it here.
+      Before you fill out this question form, please **[search in GitHub Issues](https://github.com/MCPEngu/reynard-browser-ios12/issues)** to see if your question has already been asked. If this is a bug that you are experiencing, please report it in a bug report instead of asking about it here.
 
 - type: checkboxes
   attributes:

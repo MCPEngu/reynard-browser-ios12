@@ -82,7 +82,7 @@ index 000000000000..c144b81c978b
 +  static dispatch_queue_t queue;
 +  static dispatch_once_t onceToken;
 +  dispatch_once(&onceToken, ^{
-+    queue = dispatch_queue_create("com.minh-ton.Reynard.ExtensionLaunchQueue",
++    queue = dispatch_queue_create("com.mcpengu1.Reynard.ExtensionLaunchQueue",
 +                                  DISPATCH_QUEUE_SERIAL);
 +  });
 +  return queue;
@@ -93,7 +93,7 @@ index 000000000000..c144b81c978b
 +  static dispatch_once_t onceToken;
 +  dispatch_once(&onceToken, ^{
 +    queue = dispatch_queue_create(
-+        "com.minh-ton.Reynard.ExtensionCompletionQueue", DISPATCH_QUEUE_SERIAL);
++        "com.mcpengu1.Reynard.ExtensionCompletionQueue", DISPATCH_QUEUE_SERIAL);
 +  });
 +  return queue;
 +}

@@ -36,6 +36,7 @@ final class DonationRecommendationViewController: UIViewController, HomepageReco
     }
     
     private enum DonationRecommendationLink {
+        static let kofi = URL(string: "https://ko-fi.com/F0F62BEUFD")!
         static let buyMeACoffee = URL(string: "https://buymeacoffee.com/hnimnot")!
     }
     
@@ -100,7 +101,7 @@ final class DonationRecommendationViewController: UIViewController, HomepageReco
     private let messageLabel: UILabel = {
         let label = UILabel()
         label.font = .preferredFont(forTextStyle: .body)
-        label.text = "Hi, I'm Minh, the developer of Reynard. If you find the project useful, sponsoring me helps keep it alive and maintained. Thanks for the support!"
+        label.text = "Reynard is created by Minh Ton, with the iOS 12 port maintained by MCPEngu. If you find the project useful, sponsoring either helps keep it alive and maintained. Thanks for the support!"
         label.textAlignment = .left
         label.textColor = .secondaryLabel
         label.numberOfLines = 0
@@ -108,9 +109,17 @@ final class DonationRecommendationViewController: UIViewController, HomepageReco
         return label
     }()
     
+    private lazy var kofiButton: UIButton = {
+        return makeActionButton(
+            title: "Ko-fi (iOS 12 Port)",
+            imageName: "reynard.arrow.up.right",
+            action: #selector(openKofiLink)
+        )
+    }()
+    
     private lazy var donateButton: UIButton = {
         return makeActionButton(
-            title: "Buy Me a Coffee",
+            title: "Buy Me a Coffee (Minh Ton)",
             imageName: "reynard.arrow.up.right",
             action: #selector(openDonationLink)
         )
@@ -223,6 +232,7 @@ final class DonationRecommendationViewController: UIViewController, HomepageReco
         textStackView.addArrangedSubview(buttonStackView)
         textStackView.setCustomSpacing(UX.buttonStackTopSpacing, after: messageLabel)
         
+        buttonStackView.addArrangedSubview(kofiButton)
         buttonStackView.addArrangedSubview(donateButton)
         buttonStackView.addArrangedSubview(notNowButton)
         buttonStackView.addArrangedSubview(buttonTrailingSpacerView)
@@ -285,6 +295,10 @@ final class DonationRecommendationViewController: UIViewController, HomepageReco
     
     // MARK: - Actions
     
+    @objc private func openKofiLink() {
+        delegate?.homepageSection(self, didRequestOpenURL: DonationRecommendationLink.kofi, disposition: .currentTab)
+    }
+    
     @objc private func openDonationLink() {
         delegate?.homepageSection(self, didRequestOpenURL: DonationRecommendationLink.buyMeACoffee, disposition: .currentTab)
     }
@@ -316,9 +330,10 @@ final class DonationRecommendationViewController: UIViewController, HomepageReco
             return
         }
         
-        let requiredHorizontalButtonWidth = donateButton.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width
+        let requiredHorizontalButtonWidth = kofiButton.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width
+        + donateButton.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width
         + notNowButton.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width
-        + UX.buttonSpacing
+        + (UX.buttonSpacing * 2)
         
         let usesVerticalButtons = requiredHorizontalButtonWidth > availableButtonWidth
         buttonStackView.axis = usesVerticalButtons ? .vertical : .horizontal

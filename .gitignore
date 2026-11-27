@@ -1,5 +1,6 @@
 # macOS
 .DS_Store
+._*
 
 # VSCode
 .vscode
@@ -8,14 +9,51 @@
 *.xcuserstate
 project.xcworkspace/
 xcuserdata/
+DerivedData/
+/build/
 
 # AI agent stuff
-AGENTS.md
 .agents
+.claude/
+.gemini/
+.cursor/
+scratch/
 
 # Research stuff
 research/
 
-# Build artifacts
+# Secrets, signing & device pairing
+.env
+.env.*
+!.env.example
+secrets/
+.secrets/
+*.pem
+*.key
+*.p8
+*.p12
+*.cer
+*.crt
+*.mobileprovision
+*.provisionprofile
+*.mobiledevicepairing
+*pairing*.plist
+
+# Build, packaging & crash artifacts
 dist/
 browser/Reynard/JIT/RPPairing/libidevice_ffi.a
+support/idevice/target/
+engine/firefox/.mozconfig*
+*.ipa
+*.tipa
+*.deb
+*.xcarchive
+*.dSYM/
+*.dSYM.zip
+*.crash
+*.ips
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej

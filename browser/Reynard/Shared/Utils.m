@@ -44,8 +44,12 @@ BOOL getEntitlementValue(NSString *key) {
 void updateJetsamControl(pid_t pid) {
     if (!getEntitlementValue(@"com.apple.private.memorystatus")) return;
     
-    // FIXME: Find an actual resonable limit instead of setting 75% of physical mem
-    int limit = (int)((NSProcessInfo.processInfo.physicalMemory >> 20) * 0.75);
+    uint64_t physicalMemoryMB = NSProcessInfo.processInfo.physicalMemory >> 20;
+    double memoryRatio = physicalMemoryMB <= 1024 ? 0.45 : 0.75;
+    int limit = (int)(physicalMemoryMB * memoryRatio);
+    if (physicalMemoryMB <= 1024 && limit > 448) {
+        limit = 448;
+    }
     if (memorystatus_control(MEMORYSTATUS_CMD_SET_JETSAM_TASK_LIMIT, pid, limit, NULL, 0) == -1) {
         NSLog(@"Failed to set Jetsam task limit to %d MB for pid %d: error: %s", limit, pid, strerror(errno));
     } else {
@@ -63,16 +67,25 @@ int spawnRoot(NSString *path, NSArray<NSString *> *args) {
         argv[index] = strdup(arguments[index].UTF8String);
     }
     
-    posix_spawnattr_t attributes;
-    posix_spawnattr_init(&attributes);
-    posix_spawnattr_set_persona_np(&attributes, 99, POSIX_SPAWN_PERSONA_FLAGS_OVERRIDE);
-    posix_spawnattr_set_persona_uid_np(&attributes, 0);
-    posix_spawnattr_set_persona_gid_np(&attributes, 0);
-    
     pid_t taskPID = 0;
-    int spawnError = posix_spawn(&taskPID, path.fileSystemRepresentation, NULL, &attributes, argv, NULL);
+    int spawnError = EPERM;
     
-    posix_spawnattr_destroy(&attributes);
+    if (@available(iOS 13.0, *)) {
+        posix_spawnattr_t attributes;
+        posix_spawnattr_init(&attributes);
+        posix_spawnattr_set_persona_np(&attributes, 99, POSIX_SPAWN_PERSONA_FLAGS_OVERRIDE);
+        posix_spawnattr_set_persona_uid_np(&attributes, 0);
+        posix_spawnattr_set_persona_gid_np(&attributes, 0);
+        
+        spawnError = posix_spawn(&taskPID, path.fileSystemRepresentation, NULL, &attributes, argv, NULL);
+        posix_spawnattr_destroy(&attributes);
+    }
+    
+    // iOS 12 Chimera rejects persona-99 spawn with EPERM; fall back to normal posix_spawn for setuid-root helpers.
+    if (spawnError == EPERM) {
+        spawnError = posix_spawn(&taskPID, path.fileSystemRepresentation, NULL, NULL, argv, NULL);
+    }
+    
     for (NSUInteger index = 0; index < argCount; index++) free(argv[index]);
     free(argv);
     

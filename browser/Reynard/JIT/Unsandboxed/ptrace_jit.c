@@ -8,18 +8,45 @@
 // https://github.com/opa334/TrollStore/blob/88424f683b2a08f34a3f88985f790f97d84ce1df/RootHelper/jit.m
 
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/param.h>
 #include <sys/types.h>
 #include <unistd.h>
 
 #define PT_DETACH 11
 #define PT_ATTACHEXC 14
 #define CS_DEBUGGED 0x10000000
+#define PROC_PIDPATHINFO_MAXSIZE (4 * MAXPATHLEN)
 
 int csops(pid_t pid, unsigned int ops, void *useraddr, size_t usersize);
 int ptrace(int request, pid_t pid, caddr_t addr, int data);
+extern int proc_pidpath(int pid, void *buffer, uint32_t buffersize);
+
+static int pathMatchesLiteralOrResolved(const char *actualPath, const char *expectedPath) {
+    if (strcmp(actualPath, expectedPath) == 0) {
+        return 1;
+    }
+
+    char resolvedExpected[PROC_PIDPATHINFO_MAXSIZE];
+    if (realpath(expectedPath, resolvedExpected) != NULL &&
+        strcmp(actualPath, resolvedExpected) == 0) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int pathHasSuffix(const char *path, const char *suffix) {
+    size_t pathLen = strlen(path);
+    size_t suffixLen = strlen(suffix);
+    if (pathLen < suffixLen) {
+        return 0;
+    }
+    return strcmp(path + (pathLen - suffixLen), suffix) == 0;
+}
 
 int isBeingDebugged(pid_t pid) {
     uint32_t flags = 0;
@@ -28,14 +55,67 @@ int isBeingDebugged(pid_t pid) {
 }
 
 int main(int argc, char *argv[]) {
-    (void)argc;
+    if (argc != 2) {
+        fprintf(stderr, "Usage: %s <pid>\n", argc > 0 ? argv[0] : "ptrace_jit");
+        return 1;
+    }
+
+    errno = 0;
+    char *end = NULL;
+    long parsed = strtol(argv[1], &end, 10);
+    if (end == argv[1] || *end != '\0' || errno != 0 || parsed <= 1 || parsed > INT32_MAX) {
+        fprintf(stderr, "Invalid pid argument.\n");
+        return 1;
+    }
+    pid_t pid = (pid_t)parsed;
+
+    int invokedSetuidRoot = (getuid() != 0 && geteuid() == 0);
+    if (invokedSetuidRoot) {
+        setgid(0);
+        setuid(0);
+    }
 
     if (getuid() != 0) {
         fprintf(stderr, "This helper must be run as root.\n");
         return 1;
     }
-    
-    pid_t pid = (pid_t)strtol(argv[1], NULL, 10);
+
+    char parentPath[PROC_PIDPATHINFO_MAXSIZE];
+    if (proc_pidpath(getppid(), parentPath, sizeof(parentPath)) <= 0) {
+        fprintf(stderr, "Unable to resolve caller path.\n");
+        return 1;
+    }
+
+    char targetPath[PROC_PIDPATHINFO_MAXSIZE];
+    if (proc_pidpath(pid, targetPath, sizeof(targetPath)) <= 0) {
+        fprintf(stderr, "Unable to resolve target pid %d path.\n", pid);
+        return 1;
+    }
+
+    const char *appPath = "/Applications/Reynard.app/Reynard";
+    const char *helperPath = "/Applications/Reynard.app/PlugIns/Reynard Helper.appex/Reynard Helper";
+
+    if (invokedSetuidRoot) {
+        if (!pathMatchesLiteralOrResolved(parentPath, appPath)) {
+            fprintf(stderr, "Unauthorized caller.\n");
+            return 1;
+        }
+        if (!pathMatchesLiteralOrResolved(targetPath, appPath) &&
+            !pathMatchesLiteralOrResolved(targetPath, helperPath)) {
+            fprintf(stderr, "Unauthorized target pid %d.\n", pid);
+            return 1;
+        }
+    } else {
+        if (!pathHasSuffix(parentPath, "/Reynard.app/Reynard")) {
+            fprintf(stderr, "Unauthorized caller.\n");
+            return 1;
+        }
+        if (!pathHasSuffix(targetPath, "/Reynard.app/Reynard") &&
+            !pathHasSuffix(targetPath, "/Reynard.app/PlugIns/Reynard Helper.appex/Reynard Helper")) {
+            fprintf(stderr, "Unauthorized target pid %d.\n", pid);
+            return 1;
+        }
+    }
 
     if (isBeingDebugged(pid)) {
         fprintf(stderr, "Process %d is already debugged.\n", pid);

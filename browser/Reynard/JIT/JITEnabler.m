@@ -40,7 +40,7 @@
     self = [super init];
     if (self) {
         _sharedProvider = NULL;
-        _providerQueue = dispatch_queue_create("com.minh-ton.Reynard.JITEnabler.ProviderQueue", DISPATCH_QUEUE_SERIAL);
+        _providerQueue = dispatch_queue_create("com.mcpengu1.Reynard.JITEnabler.ProviderQueue", DISPATCH_QUEUE_SERIAL);
         _didEnsureDDIMounted = NO;
         [self resolveJITHelper];
     }
@@ -50,15 +50,24 @@
 - (void)resolveJITHelper {
     NSBundle *bundle = NSBundle.mainBundle;
     NSFileManager *fileManager = NSFileManager.defaultManager;
+    NSString *systemHelper = @"/usr/libexec/reynard_ptrace_jit";
+    
+    if (!@available(iOS 13.0, *) && [fileManager isExecutableFileAtPath:systemHelper]) {
+        self.jitHelper = systemHelper;
+        return;
+    }
+    
     NSArray<NSString *> *helperNames = @[@"ts_ptrace_jit", @"jb_ptrace_jit"];
     NSString *helperName = helperNames.firstObject;
     NSString *helperPath = [bundle.bundlePath stringByAppendingPathComponent:helperName];
+    BOOL foundInBundle = NO;
     
     for (NSString *candidateName in helperNames) {
         NSString *bundleCandidate = [bundle.bundlePath stringByAppendingPathComponent:candidateName];
         if ([fileManager fileExistsAtPath:bundleCandidate]) {
             helperName = candidateName;
             helperPath = bundleCandidate;
+            foundInBundle = YES;
             break;
         }
         
@@ -66,6 +75,7 @@
         if ([fileManager fileExistsAtPath:resourceCandidate]) {
             helperName = candidateName;
             helperPath = resourceCandidate;
+            foundInBundle = YES;
             break;
         }
         
@@ -73,8 +83,13 @@
         if (auxURL.path.length > 0 && [fileManager fileExistsAtPath:auxURL.path]) {
             helperName = candidateName;
             helperPath = auxURL.path;
+            foundInBundle = YES;
             break;
         }
+    }
+    
+    if (!foundInBundle && [fileManager isExecutableFileAtPath:systemHelper]) {
+        helperPath = systemHelper;
     }
     
     self.jitHelper = helperPath;
@@ -92,7 +107,8 @@
         
         if (result != 0 && result != EACCES && result != ENOENT && result != ENOEXEC && result != 126 && result != 127) {
             // keep existing behavior for non-permission failures
-        } else if (result == EACCES || result == ENOENT || result == ENOEXEC || result == 126 || result == 127) {
+        } else if (![jitHelper isEqualToString:@"/usr/libexec/reynard_ptrace_jit"] &&
+                   (result == EACCES || result == ENOENT || result == ENOEXEC || result == 126 || result == 127)) {
             NSString *tempPath = [NSTemporaryDirectory() stringByAppendingPathComponent:helperName];
             NSError *copyError = nil;
             [fileManager removeItemAtPath:tempPath error:nil];

@@ -62,8 +62,10 @@ if [ "$NO_SIGNING" = true ]; then
 
 	# Strip bitcode because the archive bypasses signing: https://developer.apple.com/documentation/Xcode-Release-Notes/xcode-13_3_1-release-notes?changes=_1
 	SWIFT_CONCURRENCY_PATH="$DIST_DIR/Reynard.xcarchive/Products/Applications/Reynard.app/Frameworks/libswift_Concurrency.dylib"
-	xcrun bitcode_strip "$SWIFT_CONCURRENCY_PATH" -r -o "$SWIFT_CONCURRENCY_PATH"
-	/usr/bin/codesign --force --sign - --verbose "$SWIFT_CONCURRENCY_PATH"
+	if [ -f "$SWIFT_CONCURRENCY_PATH" ]; then
+		xcrun bitcode_strip "$SWIFT_CONCURRENCY_PATH" -r -o "$SWIFT_CONCURRENCY_PATH"
+		/usr/bin/codesign --force --sign - --verbose "$SWIFT_CONCURRENCY_PATH"
+	fi
 else
 	run_xcodebuild
 fi

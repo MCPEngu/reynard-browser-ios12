@@ -14,7 +14,10 @@ final class AboutSettingsSection {
         case appVersion
         case engineVersion
         case sourceCode
+        case upstreamSourceCode
+        case supportFork
         case supportProject
+        case forkGithubProfile
         case githubProfile
     }
     
@@ -60,8 +63,14 @@ final class AboutSettingsSection {
             return valueCell(title: NSLocalizedString("Engine Version", comment: ""), value: GeckoRuntime.version)
         case .sourceCode:
             return linkCell(title: NSLocalizedString("View Source Code", comment: ""))
+        case .upstreamSourceCode:
+            return linkCell(title: "Upstream Source Code")
+        case .supportFork:
+            return linkCell(title: "Support iOS 12 Port (Ko-fi)")
         case .supportProject:
             return linkCell(title: NSLocalizedString("Support The Project", comment: ""))
+        case .forkGithubProfile:
+            return linkCell(title: "GitHub - @MCPEngu")
         case .githubProfile:
             return linkCell(title: NSLocalizedString("GitHub - @minh-ton", comment: ""))
         }
@@ -89,9 +98,15 @@ final class AboutSettingsSection {
     private func url(for row: Row) -> URL? {
         switch row {
         case .sourceCode:
+            return URL(string: "https://github.com/MCPEngu/reynard-browser-ios12")
+        case .upstreamSourceCode:
             return URL(string: "https://github.com/minh-ton/reynard-browser")
+        case .supportFork:
+            return URL(string: "https://ko-fi.com/F0F62BEUFD")
         case .supportProject:
             return URL(string: "https://buymeacoffee.com/hnimnot")
+        case .forkGithubProfile:
+            return URL(string: "https://github.com/MCPEngu")
         case .githubProfile:
             return URL(string: "https://github.com/minh-ton")
         case .experimentalFeatures, .appVersion, .engineVersion:

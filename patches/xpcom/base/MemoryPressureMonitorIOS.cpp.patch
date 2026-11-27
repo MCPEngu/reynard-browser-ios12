@@ -48,7 +48,7 @@ index 000000000000..3139721e1cc5
 +
 +MemoryPressureMonitorIOS::MemoryPressureMonitorIOS()
 +    : mQueue(
-+          dispatch_queue_create("com.minh-ton.Reynard.MemoryPressureMonitorIOS",
++          dispatch_queue_create("com.mcpengu1.Reynard.MemoryPressureMonitorIOS",
 +                                DISPATCH_QUEUE_SERIAL)),
 +      mCancellationGroup(dispatch_group_create()),
 +      mMemoryPressureSource(nullptr),

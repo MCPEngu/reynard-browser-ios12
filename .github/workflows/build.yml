@@ -27,13 +27,50 @@ on:
         required: false
         default: true
         type: boolean
+      build_jailbroken_deb:
+        description: Build Jailbroken DEB
+        required: false
+        default: true
+        type: boolean
+  workflow_dispatch:
+    inputs:
+      checkout_ref:
+        description: Git ref to build (defaults to dispatched ref)
+        required: false
+        default: ""
+        type: string
+      nightly:
+        description: Build nightly version
+        required: false
+        default: false
+        type: boolean
+      build_normal_ipa:
+        description: Build normal IPA
+        required: false
+        default: false
+        type: boolean
+      build_trollstore_tipa:
+        description: Build TrollStore TIPA
+        required: false
+        default: false
+        type: boolean
+      build_jailbroken_ipa:
+        description: Build Jailbroken IPA
+        required: false
+        default: true
+        type: boolean
+      build_jailbroken_deb:
+        description: Build Jailbroken DEB
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
 
 jobs:
   prepare:
-    if: ${{ github.repository_owner == 'minh-ton' }}
+    if: ${{ github.repository_owner == 'MCPEngu' }}
     name: Select build variants
     runs-on: ubuntu-latest
     outputs:
@@ -47,6 +84,7 @@ jobs:
           BUILD_NORMAL_IPA: ${{ inputs.build_normal_ipa }}
           BUILD_TROLLSTORE_TIPA: ${{ inputs.build_trollstore_tipa }}
           BUILD_JAILBROKEN_IPA: ${{ inputs.build_jailbroken_ipa }}
+          BUILD_JAILBROKEN_DEB: ${{ inputs.build_jailbroken_deb }}
         with:
           script: |
             const variants = [];
@@ -63,7 +101,8 @@ jobs:
             }
 
             if (
-              process.env.BUILD_JAILBROKEN_IPA === 'true'
+              process.env.BUILD_JAILBROKEN_IPA === 'true' ||
+              process.env.BUILD_JAILBROKEN_DEB === 'true'
             ) {
               variants.push({
                 variant: 'nojemalloc',
@@ -91,7 +130,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.checkout_ref }}
+          ref: ${{ inputs.checkout_ref || github.sha }}
           fetch-depth: 0
           submodules: false
 
@@ -164,7 +203,12 @@ jobs:
         run: ./tools/development/build-idevice.sh
 
       - name: Install packaging dependencies
-        run: brew install ldid
+        run: |
+          if [ "${{ matrix.variant }}" = "nojemalloc" ] && [ "${{ inputs.build_jailbroken_deb }}" = "true" ]; then
+            brew install ldid dpkg
+          else
+            brew install ldid
+          fi
 
       - name: Build app
         run: ./tools/release/build-app.sh --no-signing ${{ inputs.nightly && '--nightly' || '' }}
@@ -180,6 +224,10 @@ jobs:
       - name: Create Jailbroken IPA
         if: ${{ matrix.variant == 'nojemalloc' && inputs.build_jailbroken_ipa }}
         run: ./tools/release/create-ipa.sh --jailbroken
+
+      - name: Create Jailbroken DEB
+        if: ${{ matrix.variant == 'nojemalloc' && inputs.build_jailbroken_deb }}
+        run: ./tools/release/create-deb.sh
 
       - name: Upload IPA
         if: ${{ matrix.variant == 'standard' && inputs.build_normal_ipa }}
@@ -203,4 +251,12 @@ jobs:
         with:
           name: Reynard-Jailbroken.ipa
           path: dist/Reynard-Jailbroken.ipa
+          if-no-files-found: error
+
+      - name: Upload Jailbroken DEB
+        if: ${{ matrix.variant == 'nojemalloc' && inputs.build_jailbroken_deb }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reynard-Jailbroken.deb
+          path: dist/Reynard-Jailbroken.deb
           if-no-files-found: error

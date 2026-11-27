@@ -22,6 +22,7 @@ jobs:
       build_normal_ipa: true
       build_trollstore_tipa: true
       build_jailbroken_ipa: true
+      build_jailbroken_deb: true
 
   release:
     name: Create release
@@ -40,10 +41,11 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
-          token: ${{ secrets.RELEASE_TOKEN }}
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
           draft: true
           fail_on_unmatched_files: true
           files: |
             dist/Reynard.ipa
             dist/Reynard-TrollStore.tipa
             dist/Reynard-Jailbroken.ipa
+            dist/Reynard-Jailbroken.deb
