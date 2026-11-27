@@ -59,7 +59,7 @@ final class TabOverviewCard: UICollectionViewCell {
         view.translatesAutoresizingMaskIntoConstraints = false
         view.backgroundColor = .systemBackground
         view.layer.cornerRadius = UX.webpagePreviewCornerRadius
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.shadowOpacity = UX.webpagePreviewShadowOpacity
         view.layer.shadowRadius = UX.webpagePreviewShadowRadius
         view.layer.shadowOffset = UX.webpagePreviewShadowOffset
@@ -80,7 +80,7 @@ final class TabOverviewCard: UICollectionViewCell {
         view.translatesAutoresizingMaskIntoConstraints = false
         view.backgroundColor = .systemBackground
         view.layer.cornerRadius = UX.webpagePreviewCornerRadius
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.borderWidth = UX.borderWidth
         view.layer.borderColor = UIColor.separator.withAlphaComponent(0.2).cgColor
         view.layer.masksToBounds = true
@@ -104,14 +104,11 @@ final class TabOverviewCard: UICollectionViewCell {
         button.translatesAutoresizingMaskIntoConstraints = false
         button.touchTargetScale = UX.closeButtonTouchTargetScale
         button.setImage(UIImage(named: "reynard.xmark"), for: .normal)
-        button.setPreferredSymbolConfiguration(
-            UIImage.SymbolConfiguration(pointSize: UX.closeButtonSymbolPointSize, weight: .medium),
-            forImageIn: .normal
-        )
+        button.reynardSetPreferredSymbolConfiguration(pointSize: UX.closeButtonSymbolPointSize, weight: .medium)
         button.backgroundColor = .systemGray.withAlphaComponent(UX.closeButtonBackgroundAlpha)
         button.tintColor = .white
         button.layer.cornerRadius = UX.closeButtonCornerRadius
-        button.layer.cornerCurve = .continuous
+        button.layer.reynardSetContinuousCornerCurve()
         return button
     }()
     

@@ -81,7 +81,7 @@ final class AppAppearanceOptionControl: UIControl {
         previewView.translatesAutoresizingMaskIntoConstraints = false
         previewView.isUserInteractionEnabled = false
         previewView.layer.cornerRadius = UX.previewCornerRadius
-        previewView.layer.cornerCurve = .continuous
+        previewView.layer.reynardSetContinuousCornerCurve()
         previewView.layer.borderWidth = UX.previewBorderWidth
     }
     
@@ -89,8 +89,7 @@ final class AppAppearanceOptionControl: UIControl {
         previewImageView.translatesAutoresizingMaskIntoConstraints = false
         previewImageView.isUserInteractionEnabled = false
         previewImageView.contentMode = .scaleAspectFit
-        let symbolConfiguration = UIImage.SymbolConfiguration(pointSize: UX.previewSymbolSize, weight: .regular)
-        previewImageView.image = UIImage(named: symbolName)?.applyingSymbolConfiguration(symbolConfiguration)
+        previewImageView.image = UIImage.reynardSymbol(named: symbolName, pointSize: UX.previewSymbolSize, weight: .regular)
     }
     
     private func configureNameLabel(title: String) {

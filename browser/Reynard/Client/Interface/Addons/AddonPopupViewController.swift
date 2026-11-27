@@ -222,7 +222,7 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
     private func configureModernSheetView() {
         geckoView.translatesAutoresizingMaskIntoConstraints = false
         geckoView.backgroundColor = .systemBackground
-        geckoView.layer.cornerCurve = .continuous
+        geckoView.layer.reynardSetContinuousCornerCurve()
         geckoView.layer.cornerRadius = UX.modernSheetCornerRadius
         geckoView.clipsToBounds = true
         view.addSubview(geckoView)

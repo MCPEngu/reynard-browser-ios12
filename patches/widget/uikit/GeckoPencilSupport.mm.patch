@@ -3,7 +3,7 @@ new file mode 100644
 index 000000000000..f31a6528442f
 --- /dev/null
 +++ b/widget/uikit/GeckoPencilSupport.mm
-@@ -0,0 +1,492 @@
+@@ -0,0 +1,494 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -153,13 +153,15 @@ index 000000000000..f31a6528442f
 +    [mView addGestureRecognizer:mHoverRecognizer];
 +  }
 +
-+  if (SupportsIOSVersion(17, 5)) {
-+    mPencilInteraction = [[UIPencilInteraction alloc] initWithDelegate:self];
-+  } else {
-+    mPencilInteraction = [[UIPencilInteraction alloc] init];
-+    mPencilInteraction.delegate = self;
++  if (@available(iOS 12.1, *)) {
++    if (SupportsIOSVersion(17, 5)) {
++      mPencilInteraction = [[UIPencilInteraction alloc] initWithDelegate:self];
++    } else {
++      mPencilInteraction = [[UIPencilInteraction alloc] init];
++      mPencilInteraction.delegate = self;
++    }
++    [mView addInteraction:mPencilInteraction];
 +  }
-+  [mView addInteraction:mPencilInteraction];
 +  return self;
 +}
 +

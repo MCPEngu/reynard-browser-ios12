@@ -23,7 +23,14 @@ final class TabOverviewToolbarButton: UIButton {
     }
     
     private let action: Action
-    private var legacyMenuDelegate: LegacyMenuDelegate?
+    private var legacyMenuDelegateStorage: AnyObject?
+    var legacyActionSheetHandler: ((UIView) -> Void)?
+
+    @available(iOS 13.0, *)
+    private var legacyMenuDelegate: LegacyMenuDelegate? {
+        get { legacyMenuDelegateStorage as? LegacyMenuDelegate }
+        set { legacyMenuDelegateStorage = newValue }
+    }
     
     init(action: Action) {
         self.action = action
@@ -45,6 +52,7 @@ final class TabOverviewToolbarButton: UIButton {
         alpha = enabled ? 1 : UX.disabledToolbarButtonAlpha
     }
     
+    @available(iOS 13.0, *)
     func installMenu(_ menu: UIMenu?) {
         if #available(iOS 14.0, *) {
             self.menu = menu
@@ -59,6 +67,18 @@ final class TabOverviewToolbarButton: UIButton {
             legacyMenuDelegate?.menu = menu
         }
     }
+
+    func installLegacyActionSheet(_ handler: ((UIView) -> Void)?) {
+        legacyActionSheetHandler = handler
+        removeTarget(self, action: #selector(presentIOS12ActionSheet), for: .touchUpInside)
+        if handler != nil {
+            addTarget(self, action: #selector(presentIOS12ActionSheet), for: .touchUpInside)
+        }
+    }
+
+    @objc private func presentIOS12ActionSheet() {
+        legacyActionSheetHandler?(self)
+    }
     
     private func configureAppearance() {
         translatesAutoresizingMaskIntoConstraints = false
@@ -66,16 +86,13 @@ final class TabOverviewToolbarButton: UIButton {
         backgroundColor = action == .done ? .label : .quaternarySystemFill
         layer.borderWidth = action == .done ? 0 : UX.toolbarButtonBorderWidth
         layer.borderColor = action == .done ? UIColor.clear.cgColor : UIColor.systemFill.cgColor
-        layer.cornerCurve = .continuous
+        layer.reynardSetContinuousCornerCurve()
         layer.cornerRadius = UX.toolbarButtonCornerRadius
     }
     
     private func configureImage() {
-        setImage(UIImage(named: symbolName), for: .normal)
-        setPreferredSymbolConfiguration(
-            UIImage.SymbolConfiguration(pointSize: UX.toolbarButtonSymbolPointSize, weight: .regular),
-            forImageIn: .normal
-        )
+        setImage(UIImage.reynardSymbol(named: symbolName, pointSize: UX.toolbarButtonSymbolPointSize, weight: .regular), for: .normal)
+        reynardSetPreferredSymbolConfiguration(pointSize: UX.toolbarButtonSymbolPointSize, weight: .regular)
     }
     
     private func configureConstraints() {
@@ -93,6 +110,7 @@ final class TabOverviewToolbarButton: UIButton {
         }
     }
     
+    @available(iOS 13.0, *)
     @objc private func presentLegacyMenu() {
         guard let interaction = interactions.compactMap({ $0 as? UIContextMenuInteraction }).first else {
             return

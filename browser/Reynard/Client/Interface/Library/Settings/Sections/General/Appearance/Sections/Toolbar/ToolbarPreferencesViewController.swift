@@ -186,8 +186,7 @@ final class ToolbarPreferencesViewController: SettingsTableViewController {
     }
     
     private func icon(for item: ToolbarItem) -> UIImage? {
-        let configuration = UIImage.SymbolConfiguration(pointSize: UX.iconSymbolPointSize, weight: .regular)
-        guard let symbol = UIImage(named: item.symbolName, in: .main, with: configuration) else {
+        guard let symbol = UIImage.reynardSymbol(named: item.symbolName, pointSize: UX.iconSymbolPointSize, weight: .regular) else {
             return nil
         }
         

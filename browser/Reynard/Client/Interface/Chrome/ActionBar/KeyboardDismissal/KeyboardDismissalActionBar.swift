@@ -65,7 +65,7 @@ final class KeyboardDismissalActionBar: UIView {
             backgroundView.contentView.backgroundColor = .clear
             backgroundView.cornerConfiguration = .capsule()
             doneButton.setTitle(nil, for: .normal)
-            doneButton.setImage(UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: UX.modernSymbolSize)), for: .normal)
+            doneButton.setImage(UIImage.reynardSystemImage(named: "checkmark", pointSize: UX.modernSymbolSize), for: .normal)
             doneButton.tintColor = .label
             doneButton.accessibilityLabel = NSLocalizedString("Done", comment: "Dismiss keyboard button")
         }

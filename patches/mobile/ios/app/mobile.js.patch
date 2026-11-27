@@ -2,7 +2,7 @@ diff --git a/mobile/ios/app/mobile.js b/mobile/ios/app/mobile.js
 index e835b1c33d86..78e9358a0d4d 100644
 --- a/mobile/ios/app/mobile.js
 +++ b/mobile/ios/app/mobile.js
-@@ -3,7 +3,100 @@
+@@ -3,7 +3,117 @@
  // License, v. 2.0. If a copy of the MPL was not distributed with this
  // file, You can obtain one at http://mozilla.org/MPL/2.0/.
  
@@ -14,7 +14,24 @@ index e835b1c33d86..78e9358a0d4d 100644
 +pref("dom.disable_open_during_load", true);
 +
 +// Enable prelaunching of content processes.
-+pref("dom.ipc.processPrelaunch.enabled", true);
++pref("dom.ipc.processPrelaunch.enabled", false);
++
++// Keep 1 GB iOS 12 devices within a tight memory envelope.
++pref("dom.ipc.processCount", 1);
++pref("dom.ipc.processCount.webIsolated", 1);
++pref("dom.ipc.keepProcessesAlive.web", 1);
++pref("browser.tabs.remote.separatePrivilegedContentProcess", false);
++pref("browser.tabs.remote.separatePrivilegedMozillaWebContentProcess", false);
++pref("browser.sessionhistory.max_total_viewers", 0);
++pref("browser.cache.memory.enable", false);
++pref("browser.cache.disk.capacity", 32768);
++pref("image.mem.max_decoded_image_kb", 32768);
++pref("image.mem.surfacecache.max_size_kb", 32768);
++pref("media.memory_cache_max_size", 32768);
++pref("media.cache_size", 32768);
++pref("javascript.options.mem.gc_allocation_threshold_mb", 16);
++pref("javascript.options.mem.gc_max_empty_chunk_count", 1);
++pref("extensions.webextensions.background-delayed-startup", true);
 +
 +// Enable meta-viewport support for font inflation code
 +pref("dom.meta-viewport.enabled", true);
@@ -104,7 +121,7 @@ index e835b1c33d86..78e9358a0d4d 100644
  
  // Use software webrender on simulator due to missing APIs.
  #if TARGET_OS_SIMULATOR
-@@ -19,3 +112,5 @@ pref("security.sandbox.content.level", 1);
+@@ -19,3 +129,5 @@ pref("security.sandbox.content.level", 1);
  // 1 complete progressbar at DOMContentLoaded
  // 2 complete progressbar at first MozAfterPaint after DOMContentLoaded
  pref("page_load.progressbar_completion", 2);

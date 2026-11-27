@@ -139,7 +139,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
                     sheet.setValue(UIVisualEffect(), forKey: "backgroundEffect")
                     view.backgroundColor = .clear
                     backgroundView.effect = UIGlassEffect.nonAdaptive(style: .regular)
-                    backgroundView.layer.cornerCurve = .continuous
+                    backgroundView.layer.reynardSetContinuousCornerCurve()
                     backgroundView.layer.cornerRadius = UX.glassCornerRadius
                     backgroundView.clipsToBounds = true
                     configureOpaqueMaterialContainers()
@@ -249,7 +249,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     
     private func configureFontButton() {
         fontButton.setImage(UIImage(named: "reynard.chevron.up.chevron.down"), for: .normal)
-        fontButton.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: UX.fontChevronSize, weight: .medium), forImageIn: .normal)
+        fontButton.reynardSetPreferredSymbolConfiguration(pointSize: UX.fontChevronSize, weight: .medium)
         fontButton.setTitleColor(.label, for: .normal)
         fontButton.semanticContentAttribute = .forceRightToLeft
         fontButton.tintColor = .secondaryLabel
@@ -261,7 +261,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         if #available(iOS 14.0, *) {
             fontButton.showsMenuAsPrimaryAction = true
         } else {
-            fontButton.addTarget(self, action: #selector(showLegacyFontMenu), for: .touchUpInside)
+            fontButton.addTarget(self, action: #selector(presentLegacyFontMenu), for: .touchUpInside)
         }
     }
     
@@ -276,7 +276,9 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         [minimumSun, maximumSun].forEach {
             $0.contentMode = .scaleAspectFit
             $0.tintColor = .label
-            $0.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: UX.symbolSize)
+            if #available(iOS 13.0, *) {
+                $0.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: UX.symbolSize)
+            }
             $0.widthAnchor.constraint(equalToConstant: UX.symbolSize).isActive = true
         }
         let brightnessPill = makeMaterialContainer(
@@ -293,7 +295,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         let hide = makeButton(image: "reynard.text.page.slash.fill", label: NSLocalizedString("Hide Reader", comment: ""), action: #selector(hideReader))
         hide.setTitle(" " + NSLocalizedString("Hide Reader", comment: ""), for: .normal)
         hide.titleLabel?.font = .systemFont(ofSize: UX.hideReaderFontSize, weight: .regular)
-        hide.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: UX.hideReaderSymbolSize, weight: .regular), forImageIn: .normal)
+        hide.reynardSetPreferredSymbolConfiguration(pointSize: UX.hideReaderSymbolSize, weight: .regular)
         hide.tintColor = .white
         hide.setTitleColor(.white, for: .normal)
         hide.backgroundColor = .systemBlue
@@ -313,7 +315,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
             button.tag = index
             button.backgroundColor = colors.background
             button.layer.cornerRadius = UX.themeCornerRadius
-            button.layer.cornerCurve = .continuous
+            button.layer.reynardSetContinuousCornerCurve()
             button.layer.borderWidth = UX.borderWidth
             button.layer.borderColor = colors.foreground.withAlphaComponent(0.18).cgColor
             button.addTarget(self, action: #selector(themeSelected(_:)), for: .touchUpInside)
@@ -353,8 +355,8 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         find.widthAnchor.constraint(equalToConstant: UX.controlHeight).isActive = true
         decreaseFontButton = makeButton(image: "reynard.textformat.size.smaller", label: NSLocalizedString("Decrease Font Size", comment: ""), action: #selector(decreaseFont))
         increaseFontButton = makeButton(image: "reynard.textformat.size.larger", label: NSLocalizedString("Increase Font Size", comment: ""), action: #selector(increaseFont))
-        decreaseFontButton.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: UX.fontControlSymbolSize, weight: .regular), forImageIn: .normal)
-        increaseFontButton.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: UX.fontControlSymbolSize, weight: .regular), forImageIn: .normal)
+        decreaseFontButton.reynardSetPreferredSymbolConfiguration(pointSize: UX.fontControlSymbolSize, weight: .regular)
+        increaseFontButton.reynardSetPreferredSymbolConfiguration(pointSize: UX.fontControlSymbolSize, weight: .regular)
         
         let separator = UIView()
         separator.backgroundColor = .separator
@@ -402,7 +404,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     ) -> UIVisualEffectView {
         let material = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
         material.layer.cornerRadius = cornerRadius
-        material.layer.cornerCurve = .continuous
+        material.layer.reynardSetContinuousCornerCurve()
         material.clipsToBounds = true
         content.translatesAutoresizingMaskIntoConstraints = false
         material.contentView.addSubview(content)
@@ -425,8 +427,8 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     
     private func makeButton(image: String, label: String, action: Selector) -> UIButton {
         let button = UIButton(type: .system)
-        button.setImage(UIImage(named: image), for: .normal)
-        button.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: UX.symbolSize), forImageIn: .normal)
+        button.setImage(UIImage.reynardSymbol(named: image, pointSize: UX.symbolSize, weight: .regular), for: .normal)
+        button.reynardSetPreferredSymbolConfiguration(pointSize: UX.symbolSize, weight: .regular)
         button.tintColor = .label
         button.accessibilityLabel = label
         button.addTarget(self, action: action, for: .touchUpInside)
@@ -471,7 +473,13 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     
     private func font(for type: ReaderViewFontType) -> UIFont {
         let descriptor = UIFont.systemFont(ofSize: UX.fontSize).fontDescriptor
-        return UIFont(descriptor: descriptor.withDesign(type == .serif ? .serif : .default) ?? descriptor, size: UX.fontSize)
+        if #available(iOS 13.0, *) {
+            return UIFont(descriptor: descriptor.withDesign(type == .serif ? .serif : .default) ?? descriptor, size: UX.fontSize)
+        }
+        if type == .serif, let serifFont = UIFont(name: "Georgia", size: UX.fontSize) {
+            return serifFont
+        }
+        return UIFont.systemFont(ofSize: UX.fontSize)
     }
     
     private func refreshAppearance() {
@@ -482,22 +490,25 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     
     private func refreshFontSelection() {
         let selectedFontType = Prefs.BrowsingSettings.readerViewFontType
-        let actions = ReaderViewFontType.allCases.map { fontType in
-            let title = title(for: fontType)
-            let action = UIAction(title: title, state: selectedFontType == fontType ? .on : .off) { [weak self] _ in
-                guard let self, self.isCurrentReader else { return }
-                self.readerMode.setFontType(fontType, for: self.tabManager.selectedTab?.session)
-                self.refreshAppearance()
-            }
-            if action.responds(to: Selector(("setAttributedTitle:"))) {
-                action.attributedTitle = NSAttributedString(string: title, attributes: [.font: font(for: fontType)])
-            }
-            return action
-        }
         fontButton.setTitle(title(for: selectedFontType) + " ", for: .normal)
         fontButton.titleLabel?.font = font(for: selectedFontType)
         if #available(iOS 14.0, *) {
+            let actions = ReaderViewFontType.allCases.map { fontType in
+                let title = title(for: fontType)
+                let action = UIAction(title: title, state: selectedFontType == fontType ? .on : .off) { [weak self] _ in
+                    guard let self, self.isCurrentReader else { return }
+                    self.readerMode.setFontType(fontType, for: self.tabManager.selectedTab?.session)
+                    self.refreshAppearance()
+                }
+                if action.responds(to: Selector(("setAttributedTitle:"))) {
+                    action.attributedTitle = NSAttributedString(string: title, attributes: [.font: font(for: fontType)])
+                }
+                return action
+            }
             fontButton.menu = UIMenu(children: actions)
+        } else {
+            fontButton.removeTarget(self, action: #selector(showLegacyFontMenu), for: .touchUpInside)
+            fontButton.addTarget(self, action: #selector(showLegacyFontMenu), for: .touchUpInside)
         }
     }
     

@@ -8,7 +8,12 @@
 import UIKit
 
 enum Haptics {
-    private static let impactGenerator = UIImpactFeedbackGenerator(style: .rigid)
+    private static let impactGenerator: UIImpactFeedbackGenerator = {
+        if #available(iOS 13.0, *) {
+            return UIImpactFeedbackGenerator(style: .rigid)
+        }
+        return UIImpactFeedbackGenerator(style: .medium)
+    }()
     private static let notificationGenerator = UINotificationFeedbackGenerator()
     
     static func prepareRigid() {

@@ -3,7 +3,7 @@ new file mode 100644
 index 000000000000..dacbede11e4c
 --- /dev/null
 +++ b/dom/geolocation/GeolocationSystemUIKit.mm
-@@ -0,0 +1,226 @@
+@@ -0,0 +1,233 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -21,6 +21,13 @@ index 000000000000..dacbede11e4c
 +
 +namespace mozilla::dom::geolocation {
 +class UIKitGeolocationPermissionRequest;
++}
++
++static NSNotificationName GeolocationDidBecomeActiveNotificationName() {
++  if (@available(iOS 13.0, *)) {
++    return UISceneDidActivateNotification;
++  }
++  return UIApplicationDidBecomeActiveNotification;
 +}
 +
 +@interface LocationPermissionDelegate : NSObject <CLLocationManagerDelegate> {
@@ -83,7 +90,7 @@ index 000000000000..dacbede11e4c
 +    [[NSNotificationCenter defaultCenter]
 +        addObserver:mLocationManager.delegate
 +           selector:@selector(sceneDidBecomeActive:)
-+               name:UISceneDidActivateNotification
++               name:GeolocationDidBecomeActiveNotificationName()
 +             object:nil];
 +
 +    WeakPtr<UIKitGeolocationPermissionRequest> weakRequest(this);
@@ -138,7 +145,7 @@ index 000000000000..dacbede11e4c
 +
 +    [[NSNotificationCenter defaultCenter]
 +        removeObserver:mLocationManager.delegate
-+                  name:UISceneDidActivateNotification
++                  name:GeolocationDidBecomeActiveNotificationName()
 +                object:nil];
 +    [mLocationManager.delegate release];
 +    mLocationManager.delegate = nil;

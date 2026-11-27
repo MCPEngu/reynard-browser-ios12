@@ -3,7 +3,7 @@ new file mode 100644
 index 000000000000..7e9570ac136e
 --- /dev/null
 +++ b/widget/uikit/GeckoEditableSupport.h
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,136 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -53,6 +53,9 @@ index 000000000000..7e9570ac136e
 +
 +// MARK: - Editable State
 +
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wunguarded-availability-new"
++
 +struct GeckoEditableState {
 +  UITextInputStringTokenizer* mTokenizer;
 +  NSUndoManager* mUndoManager;
@@ -89,6 +92,8 @@ index 000000000000..7e9570ac136e
 +  id mSelectionHandleSuppressionAssertion;
 +  UITextStorageDirection mSelectionAffinity;
 +};
++
++#pragma clang diagnostic pop
 +
 +// MARK: - Coordinate Conversion Utilities
 +

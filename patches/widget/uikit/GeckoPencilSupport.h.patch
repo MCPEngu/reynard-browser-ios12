@@ -3,7 +3,7 @@ new file mode 100644
 index 000000000000..a81944e53a70
 --- /dev/null
 +++ b/widget/uikit/GeckoPencilSupport.h
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,42 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -22,6 +22,9 @@ index 000000000000..a81944e53a70
 +
 +@class ChildView;
 +
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wunguarded-availability-new"
++
 +@interface GeckoPencilSupport : NSObject <UIPencilInteractionDelegate>
 +
 +- (instancetype)initWithView:(ChildView*)view geckoChild:(nsWindow*)geckoChild;
@@ -39,5 +42,7 @@ index 000000000000..a81944e53a70
 +- (void)widgetDestroyed;
 +
 +@end
++
++#pragma clang diagnostic pop
 +
 +#endif

@@ -130,8 +130,14 @@ final class AddressBar: UIView {
     private var keyCommandHintTimer: Timer?
     
     private var preserveAutocompleteAfterResign = false
-    private var addonsMenu: UIMenu?
+    private var addonsMenuStorage: AnyObject?
     private var isReaderActive = false
+
+    @available(iOS 13.0, *)
+    private var addonsMenu: UIMenu? {
+        get { addonsMenuStorage as? UIMenu }
+        set { addonsMenuStorage = newValue }
+    }
     
     private var lastEditingText = ""
     private var lastEditWasDelete = false
@@ -154,7 +160,7 @@ final class AddressBar: UIView {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
         view.backgroundColor = .clear
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.addressBarBackgroundCornerRadius
         return view
     }()
@@ -165,7 +171,7 @@ final class AddressBar: UIView {
         view.backgroundColor = UIColor { traitCollection in
             traitCollection.userInterfaceStyle == .dark ? .tertiarySystemBackground : .systemBackground
         }
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.addressBarBackgroundCornerRadius
         view.clipsToBounds = true
         return view
@@ -176,7 +182,7 @@ final class AddressBar: UIView {
         view.translatesAutoresizingMaskIntoConstraints = false
         view.backgroundColor = .clear
         view.isUserInteractionEnabled = false
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.addressBarBackgroundCornerRadius
         view.layer.borderWidth = UX.borderWidth
         view.layer.borderColor = UIColor.separator.withAlphaComponent(0.2).cgColor
@@ -366,14 +372,27 @@ final class AddressBar: UIView {
             }
             self.searchDelegate?.addressBarDidTapDismiss(self)
         }
-        secondaryTrailingButton.setMenuProvider { [weak self] in
-            guard let self,
-                  let state = self.delegate?.addressBarAudioMenuState(self) else {
-                return nil
+        if #available(iOS 13.0, *) {
+            secondaryTrailingButton.setMenuProvider { [weak self] in
+                guard let self,
+                      let state = self.delegate?.addressBarAudioMenuState(self) else {
+                    return nil
+                }
+                return AddressBarMenu.makeAudioMenu(state: state) { [weak self] action in
+                    guard let self else { return }
+                    self.delegate?.addressBar(self, didSelectAudioAction: action)
+                }
             }
-            return AddressBarMenu.makeAudioMenu(state: state) { [weak self] action in
-                guard let self else { return }
-                self.delegate?.addressBar(self, didSelectAudioAction: action)
+        } else {
+            secondaryTrailingButton.legacyActionSheetHandler = { [weak self] sourceView in
+                guard let self,
+                      let state = self.delegate?.addressBarAudioMenuState(self) else {
+                    return
+                }
+                AddressBarMenu.presentLegacyAudioMenu(from: sourceView, state: state) { [weak self] action in
+                    guard let self else { return }
+                    self.delegate?.addressBar(self, didSelectAudioAction: action)
+                }
             }
         }
         let gestures = AddressBarGestures(addressBar: self, delegate: gestureDelegate)
@@ -405,47 +424,93 @@ final class AddressBar: UIView {
     
     func updateMenu(url: String?, usesDesktopWebsite: Bool?, readerMode: ReaderModeState) {
         isReaderActive = readerMode.isActive
-        addonsMenu = AddressBarMenu.makeMenu(
-            selectedURL: url,
-            usesDesktopWebsite: usesDesktopWebsite,
-            addonItems: delegate?.addressBarAddonItems(self) ?? [],
-            isReaderable: readerMode.isReaderable,
-            onShowReader: { [weak self] in
-                guard let self else { return }
-                self.performAfterMenuDismissal { [weak self] in
+        let addonItems = delegate?.addressBarAddonItems(self) ?? []
+        if #available(iOS 13.0, *) {
+            addonsMenu = AddressBarMenu.makeMenu(
+                selectedURL: url,
+                usesDesktopWebsite: usesDesktopWebsite,
+                addonItems: addonItems,
+                isReaderable: readerMode.isReaderable,
+                onShowReader: { [weak self] in
                     guard let self else { return }
-                    self.delegate?.addressBarDidRequestReader(self)
+                    self.performAfterMenuDismissal { [weak self] in
+                        guard let self else { return }
+                        self.delegate?.addressBarDidRequestReader(self)
+                    }
+                },
+                onAddonSelected: { [weak self] item in
+                    guard let self else { return }
+                    self.delegate?.addressBar(self, didSelectAddon: item)
+                },
+                onFindInPage: { [weak self] in
+                    guard let self else { return }
+                    self.delegate?.addressBarDidRequestFindInPage(self)
+                },
+                onPageZoom: { [weak self] in
+                    guard let self else { return }
+                    self.delegate?.addressBarDidRequestPageZoom(self)
+                },
+                onChangeWebsiteMode: { [weak self] in
+                    guard let self else { return }
+                    self.delegate?.addressBarDidRequestWebsiteModeChange(self)
+                },
+                onHideToolbar: { [weak self] in
+                    guard let self else { return }
+                    self.delegate?.addressBarDidRequestHideToolbar(self)
+                },
+                onWebsiteSettings: { [weak self] in
+                    guard let self else { return }
+                    self.delegate?.addressBarDidRequestWebsiteSettings(self)
+                },
+                onBookmark: { [weak self] favorites in
+                    guard let self else { return }
+                    self.delegate?.addressBar(self, didRequestBookmarkInFavorites: favorites)
                 }
-            },
-            onAddonSelected: { [weak self] item in
-                guard let self else { return }
-                self.delegate?.addressBar(self, didSelectAddon: item)
-            },
-            onFindInPage: { [weak self] in
-                guard let self else { return }
-                self.delegate?.addressBarDidRequestFindInPage(self)
-            },
-            onPageZoom: { [weak self] in
-                guard let self else { return }
-                self.delegate?.addressBarDidRequestPageZoom(self)
-            },
-            onChangeWebsiteMode: { [weak self] in
-                guard let self else { return }
-                self.delegate?.addressBarDidRequestWebsiteModeChange(self)
-            },
-            onHideToolbar: { [weak self] in
-                guard let self else { return }
-                self.delegate?.addressBarDidRequestHideToolbar(self)
-            },
-            onWebsiteSettings: { [weak self] in
-                guard let self else { return }
-                self.delegate?.addressBarDidRequestWebsiteSettings(self)
-            },
-            onBookmark: { [weak self] favorites in
-                guard let self else { return }
-                self.delegate?.addressBar(self, didRequestBookmarkInFavorites: favorites)
+            )
+        } else {
+            leadingButton.legacyActionSheetHandler = { [weak self] sourceView in
+                guard let self, !self.isReaderActive else { return }
+                AddressBarMenu.presentLegacyMenu(
+                    from: sourceView,
+                    selectedURL: url,
+                    usesDesktopWebsite: usesDesktopWebsite,
+                    addonItems: addonItems,
+                    isReaderable: readerMode.isReaderable,
+                    onShowReader: { [weak self] in
+                        guard let self else { return }
+                        self.delegate?.addressBarDidRequestReader(self)
+                    },
+                    onAddonSelected: { [weak self] item in
+                        guard let self else { return }
+                        self.delegate?.addressBar(self, didSelectAddon: item)
+                    },
+                    onFindInPage: { [weak self] in
+                        guard let self else { return }
+                        self.delegate?.addressBarDidRequestFindInPage(self)
+                    },
+                    onPageZoom: { [weak self] in
+                        guard let self else { return }
+                        self.delegate?.addressBarDidRequestPageZoom(self)
+                    },
+                    onChangeWebsiteMode: { [weak self] in
+                        guard let self else { return }
+                        self.delegate?.addressBarDidRequestWebsiteModeChange(self)
+                    },
+                    onHideToolbar: { [weak self] in
+                        guard let self else { return }
+                        self.delegate?.addressBarDidRequestHideToolbar(self)
+                    },
+                    onWebsiteSettings: { [weak self] in
+                        guard let self else { return }
+                        self.delegate?.addressBarDidRequestWebsiteSettings(self)
+                    },
+                    onBookmark: { [weak self] favorites in
+                        guard let self else { return }
+                        self.delegate?.addressBar(self, didRequestBookmarkInFavorites: favorites)
+                    }
+                )
             }
-        )
+        }
         applyState()
     }
     
@@ -742,7 +807,12 @@ final class AddressBar: UIView {
         tapGesture.cancelsTouchesInView = true
         tapGesture.delegate = self
         addGestureRecognizer(tapGesture)
-        addressBarContent.addInteraction(UIContextMenuInteraction(delegate: self))
+        if #available(iOS 13.0, *) {
+            addressBarContent.addInteraction(UIContextMenuInteraction(delegate: self))
+        } else {
+            let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLegacyAddressBarLongPress(_:)))
+            addressBarContent.addGestureRecognizer(longPress)
+        }
         textField.addTarget(self, action: #selector(textFieldDidChange), for: .editingChanged)
         leadingButton.addTarget(self, action: #selector(handleReaderButtonTap), for: .touchUpInside)
         trailingButton.addTarget(self, action: #selector(handleTrailingButtonTap), for: .touchUpInside)
@@ -897,7 +967,9 @@ final class AddressBar: UIView {
         guard state != .hidden else {
             leadingButton.isHidden = true
             leadingButton.setImage(nil, for: .normal)
-            leadingButton.setMenuPreservingPresentation(nil)
+            if #available(iOS 13.0, *) {
+                leadingButton.setMenuPreservingPresentation(nil)
+            }
             leadingButton.isUserInteractionEnabled = false
             return
         }
@@ -906,26 +978,41 @@ final class AddressBar: UIView {
         if state == .search {
             leadingButton.tintColor = .secondaryLabel
             leadingButton.setImage(UIImage(named: "reynard.magnifyingglass"), for: .normal)
-            leadingButton.setMenuPreservingPresentation(nil)
+            if #available(iOS 13.0, *) {
+                leadingButton.setMenuPreservingPresentation(nil)
+            }
             leadingButton.isUserInteractionEnabled = false
             return
         }
         
-        if state == .disabled {
-            leadingButton.tintColor = .secondaryLabel
-            leadingButton.setImage(UIImage(named: "reynard.list.bullet.below.rectangle"), for: .normal)
-            leadingButton.setMenuPreservingPresentation(nil)
-            leadingButton.isUserInteractionEnabled = false
-            return
+        if #available(iOS 13.0, *) {
+            if state == .disabled {
+                leadingButton.tintColor = .secondaryLabel
+                leadingButton.setImage(UIImage(named: "reynard.list.bullet.below.rectangle"), for: .normal)
+                leadingButton.setMenuPreservingPresentation(nil)
+                leadingButton.isUserInteractionEnabled = false
+                return
+            }
+            
+            leadingButton.tintColor = .label
+            leadingButton.setImage(UIImage(named: isReaderActive ? "reynard.text.page" : "reynard.list.bullet.below.rectangle"), for: .normal)
+            if #available(iOS 14.0, *) {
+                leadingButton.showsMenuAsPrimaryAction = !isReaderActive
+            }
+            leadingButton.setMenuPreservingPresentation(isReaderActive ? nil : addonsMenu)
+            leadingButton.isUserInteractionEnabled = isReaderActive || addonsMenu != nil
+        } else {
+            if state == .disabled {
+                leadingButton.tintColor = .secondaryLabel
+                leadingButton.setImage(UIImage(named: "reynard.list.bullet.below.rectangle"), for: .normal)
+                leadingButton.isUserInteractionEnabled = false
+                return
+            }
+            
+            leadingButton.tintColor = .label
+            leadingButton.setImage(UIImage(named: isReaderActive ? "reynard.text.page" : "reynard.list.bullet.below.rectangle"), for: .normal)
+            leadingButton.isUserInteractionEnabled = isReaderActive || leadingButton.legacyActionSheetHandler != nil
         }
-        
-        leadingButton.tintColor = .label
-        leadingButton.setImage(UIImage(named: isReaderActive ? "reynard.text.page" : "reynard.list.bullet.below.rectangle"), for: .normal)
-        if #available(iOS 14.0, *) {
-            leadingButton.showsMenuAsPrimaryAction = !isReaderActive
-        }
-        leadingButton.setMenuPreservingPresentation(isReaderActive ? nil : addonsMenu)
-        leadingButton.isUserInteractionEnabled = isReaderActive || addonsMenu != nil
     }
     
     private func applyTrailingButtonState(_ state: TrailingButtonState) {
@@ -962,9 +1049,14 @@ final class AddressBar: UIView {
             return
         }
         let imageName = state == .muted ? "reynard.speaker.slash.fill" : "reynard.speaker.wave.2.fill"
-        let image = UIImage(named: imageName)?.applyingSymbolConfiguration(
-            secondaryTrailingButton.preferredSymbolConfigurationForImage(in: .normal) ?? UIImage.SymbolConfiguration.unspecified
-        )
+        let image: UIImage?
+        if #available(iOS 13.0, *) {
+            image = UIImage(named: imageName)?.applyingSymbolConfiguration(
+                secondaryTrailingButton.preferredSymbolConfigurationForImage(in: .normal) ?? UIImage.SymbolConfiguration.unspecified
+            )
+        } else {
+            image = UIImage.reynardSymbol(named: imageName, pointSize: UX.addressBarButtonSize, weight: .regular)
+        }
         if let image {
             secondaryTrailingButtonWidthConstraint.constant = max(
                 UX.addressBarButtonSize,
@@ -1349,10 +1441,62 @@ final class AddressBar: UIView {
         let end = textField.endOfDocument
         textField.selectedTextRange = textField.textRange(from: start, to: end)
     }
+    @objc private func handleLegacyAddressBarLongPress(_ recognizer: UILongPressGestureRecognizer) {
+        guard recognizer.state == .began, editingState == .inactive else {
+            return
+        }
+        let location = recognizer.location(in: addressBarContent)
+        let trailingButtonLocation = trailingButton.convert(location, from: addressBarContent)
+        if trailingButtonState == .reload,
+           trailingButton.point(inside: trailingButtonLocation, with: nil) {
+            return
+        }
+        guard let presenter = UIApplication.shared.topViewController() else {
+            return
+        }
+
+        let url = delegate?.addressBarShareableURL(self)
+        var items: [LegacyActionSheetItem] = []
+        if let pasted = UIPasteboard.general.string, !pasted.isEmpty {
+            items.append(LegacyActionSheetItem(title: NSLocalizedString("Paste and Go", comment: "")) { [weak self] in
+                self?.searchDelegate?.addressBarDidSubmit(pasted)
+            })
+        }
+        if let url {
+            items.append(LegacyActionSheetItem(title: NSLocalizedString("Copy Link", comment: "")) {
+                UIPasteboard.general.string = url.absoluteString
+            })
+            items.append(LegacyActionSheetItem(title: NSLocalizedString("Share Link", comment: "")) { [weak self] in
+                guard let self else { return }
+                self.delegate?.addressBar(self, didRequestShareLink: url)
+            })
+        }
+        let tabCount = delegate?.addressBarTabCount(self) ?? 0
+        if tabCount > 1 {
+            let title = String.localizedStringWithFormat(
+                NSLocalizedString("Close %d Tabs", comment: "Tab count"),
+                tabCount
+            )
+            items.append(LegacyActionSheetItem(title: title, style: .destructive) { [weak self] in
+                guard let self else { return }
+                self.delegate?.addressBarDidRequestCloseAllTabs(self)
+            })
+        }
+        items.append(LegacyActionSheetItem(title: NSLocalizedString("Close This Tab", comment: ""), style: .destructive) { [weak self] in
+            guard let self else { return }
+            self.delegate?.addressBarDidRequestCloseThisTab(self)
+        })
+        presenter.presentLegacyActionSheet(
+            items: items,
+            sourceView: addressBarContent,
+            sourceRect: CGRect(origin: location, size: CGSize(width: 1, height: 1))
+        )
+    }
 }
 
 // MARK: - UIContextMenuInteractionDelegate
 
+@available(iOS 13.0, *)
 extension AddressBar: UIContextMenuInteractionDelegate {
     func contextMenuInteraction(
         _ interaction: UIContextMenuInteraction,

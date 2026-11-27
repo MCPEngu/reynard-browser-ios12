@@ -20,7 +20,22 @@ final class UserDataSuggestionCell: SuggestionCell {
     static let reuseIdentifier = "UserDataSuggestionCell"
     
     private static let faviconStore = FaviconStore.shared
+    @available(iOS 13.0, *)
     private static let relativeDateFormatter = RelativeDateTimeFormatter()
+    private static let legacyDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        formatter.doesRelativeDateFormatting = true
+        return formatter
+    }()
+
+    private static func formattedVisitedDate(_ date: Date) -> String {
+        if #available(iOS 13.0, *) {
+            return relativeDateFormatter.localizedString(for: date, relativeTo: Date())
+        }
+        return legacyDateFormatter.string(from: date)
+    }
     
     private let sourceIconView: UIImageView = {
         let imageView = UIImageView()
@@ -104,7 +119,7 @@ final class UserDataSuggestionCell: SuggestionCell {
             subtitleLabel.text = URLUtils.displayString(for: result.url)
             sourceIconView.image = UIImage(named: "reynard.book")
         case .history:
-            let relativeDate = Self.relativeDateFormatter.localizedString(for: result.lastVisitedAt ?? Date(), relativeTo: Date())
+            let relativeDate = Self.formattedVisitedDate(result.lastVisitedAt ?? Date())
             subtitleLabel.text = String(format: NSLocalizedString("%@ · Visited %@", comment: "Host and date"), URLUtils.hostDisplayString(for: result.url), relativeDate)
             sourceIconView.image = UIImage(named: "reynard.clock")
         case .tab:

@@ -57,11 +57,10 @@ enum LibrarySection: Int, CaseIterable {
     }
     
     var tabBarItem: UITabBarItem {
-        let configuration = UIImage.SymbolConfiguration(pointSize: UX.itemSymbolPointSize, weight: .regular)
         let item = UITabBarItem(
             title: title,
-            image: UIImage(named: symbolName, in: .main, with: configuration),
-            selectedImage: UIImage(named: selectedSymbolName, in: .main, with: configuration)
+            image: UIImage.reynardSymbol(named: symbolName, pointSize: UX.itemSymbolPointSize, weight: .regular),
+            selectedImage: UIImage.reynardSymbol(named: selectedSymbolName, pointSize: UX.itemSymbolPointSize, weight: .regular)
         )
         item.tag = rawValue
         return item

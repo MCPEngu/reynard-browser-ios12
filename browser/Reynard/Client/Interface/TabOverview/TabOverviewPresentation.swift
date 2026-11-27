@@ -984,7 +984,7 @@ private final class TabOverviewPageSnapshotView: UIView {
         clipsToBounds = false
         isUserInteractionEnabled = false
         shadowView.backgroundColor = .systemBackground
-        shadowView.layer.cornerCurve = .continuous
+        shadowView.layer.reynardSetContinuousCornerCurve()
         shadowView.layer.shadowColor = UIColor.black.cgColor
         shadowView.layer.shadowOpacity = 0
         shadowView.layer.shadowRadius = UX.shadowRadius
@@ -1012,7 +1012,7 @@ private final class TabOverviewPageSnapshotView: UIView {
         shadowView.layer.cornerRadius = cornerRadius
         shadowView.layer.shadowOpacity = displaysCardStyle ? UX.shadowOpacity : 0
         clippingView.layer.cornerRadius = cornerRadius
-        clippingView.layer.cornerCurve = .continuous
+        clippingView.layer.reynardSetContinuousCornerCurve()
         clippingView.layer.borderWidth = displaysCardStyle ? UX.borderWidth : 0
     }
 }

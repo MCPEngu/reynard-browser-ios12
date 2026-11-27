@@ -20,8 +20,16 @@ final class ScreenOrientationController: GeckoScreenOrientationDelegate {
     private var preFullscreenOrientation: UIInterfaceOrientation?
     private var isFullscreen = false
     
+    @available(iOS 13.0, *)
     private var windowScene: UIWindowScene? {
         return viewController.view.window?.windowScene
+    }
+
+    private var currentInterfaceOrientation: UIInterfaceOrientation? {
+        if #available(iOS 13.0, *) {
+            return windowScene?.interfaceOrientation
+        }
+        return UIApplication.shared.statusBarOrientation
     }
     
     init(
@@ -36,7 +44,7 @@ final class ScreenOrientationController: GeckoScreenOrientationDelegate {
     
     func start() {
         GeckoRuntime.orientationController.delegate = self
-        guard let interfaceOrientation = windowScene?.interfaceOrientation else {
+        guard let interfaceOrientation = currentInterfaceOrientation else {
             return
         }
         screenOrientationChanged(to: interfaceOrientation)
@@ -140,7 +148,7 @@ final class ScreenOrientationController: GeckoScreenOrientationDelegate {
             return
         }
         
-        if let interfaceOrientation = windowScene?.interfaceOrientation,
+        if let interfaceOrientation = currentInterfaceOrientation,
            interfaceOrientation != .unknown {
             preFullscreenOrientation = interfaceOrientation
         } else {
@@ -164,7 +172,7 @@ final class ScreenOrientationController: GeckoScreenOrientationDelegate {
     
     private func completePendingOrientationRequestIfSatisfied() {
         guard let pendingOrientationRequest,
-              let interfaceOrientation = windowScene?.interfaceOrientation,
+              let interfaceOrientation = currentInterfaceOrientation,
               let currentOrientationMask = orientationMask(for: interfaceOrientation),
               pendingOrientationRequest.orientations.contains(currentOrientationMask) else {
             return
@@ -206,7 +214,7 @@ final class ScreenOrientationController: GeckoScreenOrientationDelegate {
     func preferredInterfaceOrientation(
         allowedBy orientations: UIInterfaceOrientationMask
     ) -> UIInterfaceOrientation? {
-        if let currentOrientation = windowScene?.interfaceOrientation,
+        if let currentOrientation = currentInterfaceOrientation,
            currentOrientation != .unknown,
            let currentOrientationMask = orientationMask(for: currentOrientation),
            orientations.contains(currentOrientationMask) {

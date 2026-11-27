@@ -143,21 +143,18 @@ final class ToolbarButton: UIButton {
         translatesAutoresizingMaskIntoConstraints = false
         tintColor = .label
         layer.cornerRadius = UX.toolbarButtonCornerRadius
-        layer.cornerCurve = .continuous
+        layer.reynardSetContinuousCornerCurve()
     }
     
     private func configureImage() {
         guard toolbarButtonType != .item(.downloads) else {
             return
         }
-        setImage(UIImage(named: symbolName), for: .normal)
+        setImage(UIImage.reynardSymbol(named: symbolName, pointSize: UX.standardSymbolPointSize, weight: .regular), for: .normal)
         let pointSize = toolbarButtonType == .item(.newTab)
         ? UX.newTabSymbolPointSize
         : UX.standardSymbolPointSize
-        setPreferredSymbolConfiguration(
-            UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular),
-            forImageIn: .normal
-        )
+        reynardSetPreferredSymbolConfiguration(pointSize: pointSize, weight: .regular)
     }
     
     private func configureTarget(_ target: AnyObject, action: Selector) {
@@ -169,8 +166,7 @@ final class ToolbarButton: UIButton {
             return
         }
         
-        let configuration = UIImage.SymbolConfiguration(pointSize: UX.downloadSymbolPointSize, weight: .regular)
-        downloadIconView.image = UIImage(named: "reynard.arrow.down.circle", in: .main, with: configuration)
+        downloadIconView.image = UIImage.reynardSymbol(named: "reynard.arrow.down.circle", pointSize: UX.downloadSymbolPointSize, weight: .regular)
         
         layer.masksToBounds = false
         clipsToBounds = false

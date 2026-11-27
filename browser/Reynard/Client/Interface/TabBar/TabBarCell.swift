@@ -108,10 +108,7 @@ final class TabBarCell: UICollectionViewCell {
         }
         button.translatesAutoresizingMaskIntoConstraints = false
         button.setImage(UIImage(named: "reynard.xmark.circle.fill"), for: .normal)
-        button.setPreferredSymbolConfiguration(
-            UIImage.SymbolConfiguration(pointSize: UX.tabCloseButtonSymbolPointSize, weight: .regular),
-            forImageIn: .normal
-        )
+        button.reynardSetPreferredSymbolConfiguration(pointSize: UX.tabCloseButtonSymbolPointSize, weight: .regular)
         button.tintColor = .secondaryLabel
         button.isHidden = true
         return button
@@ -211,7 +208,7 @@ final class TabBarCell: UICollectionViewCell {
     private func configureAppearance() {
         contentView.backgroundColor = .clear
         tabContentView.layer.cornerRadius = UX.contentCornerRadius
-        tabContentView.layer.cornerCurve = .continuous
+        tabContentView.layer.reynardSetContinuousCornerCurve()
         tabContentView.layer.masksToBounds = true
         tabContentView.layer.borderWidth = 0
     }

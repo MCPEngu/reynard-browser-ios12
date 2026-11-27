@@ -3,7 +3,7 @@ new file mode 100644
 index 000000000000..c144b81c978b
 --- /dev/null
 +++ b/ipc/glue/NSExtensionUtils.mm
-@@ -0,0 +1,494 @@
+@@ -0,0 +1,529 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -121,13 +121,17 @@ index 000000000000..c144b81c978b
 +}
 +
 +static bool HasForegroundScene() {
-+  for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
-+    if (scene.activationState == UISceneActivationStateForegroundActive ||
-+        scene.activationState == UISceneActivationStateForegroundInactive) {
-+      return true;
++  if (@available(iOS 13.0, *)) {
++    for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
++      if (scene.activationState == UISceneActivationStateForegroundActive ||
++          scene.activationState == UISceneActivationStateForegroundInactive) {
++        return true;
++      }
 +    }
++    return false;
 +  }
-+  return false;
++  return UIApplication.sharedApplication.applicationState !=
++         UIApplicationStateBackground;
 +}
 +
 +@interface ForegroundAssertion : NSObject {
@@ -165,17 +169,26 @@ index 000000000000..c144b81c978b
 +    return;
 +  }
 +
++  Class domainAttrClass = NSClassFromString(@"RBSDomainAttribute");
++  Class assertionClass = NSClassFromString(@"RBSAssertion");
++  Class targetClass = NSClassFromString(@"RBSTarget");
++  if (!domainAttrClass || !assertionClass || !targetClass) {
++    return;
++  }
++
 +  NSString* name = @"Workspace-ForegroundFocal";
 +  if (__builtin_available(iOS 26.0, *)) {
 +    name = @"SuspendableRole-UIFocal";
 +  }
-+  id attribute = [NSClassFromString(@"RBSDomainAttribute")
-+      attributeWithDomain:@"com.apple.frontboard"
-+                     name:name];
-+  mAssertion = [[NSClassFromString(@"RBSAssertion") alloc]
-+      initWithExplanation:@"GPU process"
-+                   target:[NSClassFromString(@"RBSTarget") targetWithPid:mPid]
-+               attributes:@[ attribute ]];
++  id attribute = [domainAttrClass attributeWithDomain:@"com.apple.frontboard"
++                                                 name:name];
++  id target = [targetClass targetWithPid:mPid];
++  if (!attribute || !target) {
++    return;
++  }
++  mAssertion = [[assertionClass alloc] initWithExplanation:@"GPU process"
++                                                    target:target
++                                                attributes:@[ attribute ]];
 +  if (![mAssertion acquireWithError:nil]) {
 +    [mAssertion release];
 +    mAssertion = nil;
@@ -184,26 +197,48 @@ index 000000000000..c144b81c978b
 +
 +- (void)start {
 +  __block ForegroundAssertion* foregroundAssertion = self;
-+  [mObservers
-+      addObject:[NSNotificationCenter.defaultCenter
-+                    addObserverForName:UISceneWillEnterForegroundNotification
-+                                object:nil
-+                                 queue:NSOperationQueue.mainQueue
-+                            usingBlock:^(NSNotification* notification) {
-+                              [foregroundAssertion setForeground:true];
-+                            }]];
++  if (@available(iOS 13.0, *)) {
++    [mObservers
++        addObject:[NSNotificationCenter.defaultCenter
++                      addObserverForName:UISceneWillEnterForegroundNotification
++                                  object:nil
++                                   queue:NSOperationQueue.mainQueue
++                              usingBlock:^(NSNotification* notification) {
++                                [foregroundAssertion setForeground:true];
++                              }]];
 +
-+  for (NSNotificationName name in @[
-+         UISceneDidEnterBackgroundNotification, UISceneDidDisconnectNotification
-+       ]) {
-+    id observer = [NSNotificationCenter.defaultCenter
-+        addObserverForName:name
-+                    object:nil
-+                     queue:NSOperationQueue.mainQueue
-+                usingBlock:^(NSNotification* notification) {
-+                  [foregroundAssertion setForeground:HasForegroundScene()];
-+                }];
-+    [mObservers addObject:observer];
++    for (NSNotificationName name in @[
++           UISceneDidEnterBackgroundNotification,
++           UISceneDidDisconnectNotification
++         ]) {
++      id observer = [NSNotificationCenter.defaultCenter
++          addObserverForName:name
++                      object:nil
++                       queue:NSOperationQueue.mainQueue
++                  usingBlock:^(NSNotification* notification) {
++                    [foregroundAssertion setForeground:HasForegroundScene()];
++                  }];
++      [mObservers addObject:observer];
++    }
++  } else {
++    [mObservers
++        addObject:[NSNotificationCenter.defaultCenter
++                      addObserverForName:
++                          UIApplicationWillEnterForegroundNotification
++                                  object:nil
++                                   queue:NSOperationQueue.mainQueue
++                              usingBlock:^(NSNotification* notification) {
++                                [foregroundAssertion setForeground:true];
++                              }]];
++    [mObservers
++        addObject:[NSNotificationCenter.defaultCenter
++                      addObserverForName:
++                          UIApplicationDidEnterBackgroundNotification
++                                  object:nil
++                                   queue:NSOperationQueue.mainQueue
++                              usingBlock:^(NSNotification* notification) {
++                                [foregroundAssertion setForeground:false];
++                              }]];
 +  }
 +
 +  [self setForeground:HasForegroundScene()];

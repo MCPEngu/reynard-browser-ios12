@@ -39,7 +39,7 @@ final class FavoriteFolderCollectionViewCell: UICollectionViewCell {
     private let folderBackgroundView: UIVisualEffectView = {
         let view = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterial))
         view.translatesAutoresizingMaskIntoConstraints = false
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.iconCornerRadius
         view.clipsToBounds = true
         return view
@@ -185,7 +185,7 @@ final class FavoriteFolderCollectionViewCell: UICollectionViewCell {
             iconView.translatesAutoresizingMaskIntoConstraints = false
             iconView.backgroundColor = .white
             iconView.clipsToBounds = true
-            iconView.layer.cornerCurve = .continuous
+            iconView.layer.reynardSetContinuousCornerCurve()
             iconView.layer.cornerRadius = UX.previewIconCornerRadius
             previewGridView.addSubview(iconView)
             previewIconViews.append(iconView)

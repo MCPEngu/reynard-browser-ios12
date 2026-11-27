@@ -5,7 +5,7 @@
 //  Created by Minh Ton on 24/6/26.
 //
 
-import CryptoKit
+import CommonCrypto
 import Foundation
 import UIKit
 
@@ -467,6 +467,10 @@ final class SiteMetadataStore {
     }
     
     private static func sha256(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        var digest = [UInt8](repeating: 0, count: Int(CC_SHA256_DIGEST_LENGTH))
+        data.withUnsafeBytes { buffer in
+            _ = CC_SHA256(buffer.baseAddress, CC_LONG(data.count), &digest)
+        }
+        return digest.map { String(format: "%02x", $0) }.joined()
     }
 }

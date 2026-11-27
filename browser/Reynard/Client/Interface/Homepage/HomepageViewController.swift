@@ -174,12 +174,18 @@ final class HomepageViewController: UINavigationController {
     
     private func updateNavigationBarAppearance() {
         let foregroundColor = HomepageWallpaper.foregroundColor(for: contentMode)
-        let appearance = UINavigationBarAppearance()
-        appearance.configureWithTransparentBackground()
-        appearance.titleTextAttributes = [.foregroundColor: foregroundColor]
-        navigationBar.standardAppearance = appearance
-        navigationBar.scrollEdgeAppearance = appearance
-        navigationBar.compactAppearance = appearance
+        if #available(iOS 13.0, *) {
+            let appearance = UINavigationBarAppearance()
+            appearance.configureWithTransparentBackground()
+            appearance.titleTextAttributes = [.foregroundColor: foregroundColor]
+            navigationBar.standardAppearance = appearance
+            navigationBar.scrollEdgeAppearance = appearance
+            navigationBar.compactAppearance = appearance
+        } else {
+            navigationBar.setBackgroundImage(UIImage(), for: .default)
+            navigationBar.shadowImage = UIImage()
+            navigationBar.titleTextAttributes = [.foregroundColor: foregroundColor]
+        }
         navigationBar.tintColor = foregroundColor
     }
     

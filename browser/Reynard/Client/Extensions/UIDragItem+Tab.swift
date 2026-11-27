@@ -28,7 +28,7 @@ extension NSUserActivity {
 extension UIDragItem {
     convenience init(tab: Tab) {
         let itemProvider = NSItemProvider()
-        if UIApplication.shared.supportsMultipleScenes {
+        if #available(iOS 13.0, *), UIApplication.shared.supportsMultipleScenes {
             itemProvider.registerObject(NSUserActivity(draggedTabID: tab.id), visibility: .all)
         }
         

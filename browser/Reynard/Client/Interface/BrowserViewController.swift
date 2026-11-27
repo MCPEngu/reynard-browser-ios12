@@ -798,9 +798,16 @@ final class BrowserViewController: UIViewController {
     }
     
     private func currentViewportOrientation() -> BrowserLayout.ViewportOrientation {
-        if let interfaceOrientation = view.window?.windowScene?.interfaceOrientation,
+        if #available(iOS 13.0, *),
+           let interfaceOrientation = view.window?.windowScene?.interfaceOrientation,
            interfaceOrientation != .unknown {
             return interfaceOrientation.isLandscape ? .landscape : .portrait
+        }
+        if #unavailable(iOS 13.0) {
+            let interfaceOrientation = UIApplication.shared.statusBarOrientation
+            if interfaceOrientation != .unknown {
+                return interfaceOrientation.isLandscape ? .landscape : .portrait
+            }
         }
         
         return view.bounds.width > view.bounds.height ? .landscape : .portrait
@@ -986,8 +993,13 @@ final class BrowserViewController: UIViewController {
         guard contentView.isDisplaying(session: selectedSession),
               let engineView = selectedSession.engineView,
               let window = engineView.window,
-              window.isKeyWindow,
-              window.windowScene?.activationState == .foregroundActive else {
+              window.isKeyWindow else {
+            return
+        }
+        if #available(iOS 13.0, *), window.windowScene?.activationState != .foregroundActive {
+            return
+        }
+        if #unavailable(iOS 13.0), UIApplication.shared.applicationState != .active {
             return
         }
         

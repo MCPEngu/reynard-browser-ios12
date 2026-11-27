@@ -32,7 +32,7 @@ final class FrequentlyVisitedSiteCardView: UIControl {
         let view = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterial))
         view.translatesAutoresizingMaskIntoConstraints = false
         view.isUserInteractionEnabled = false
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.previewCornerRadius
         view.clipsToBounds = true
         return view
@@ -43,7 +43,7 @@ final class FrequentlyVisitedSiteCardView: UIControl {
         view.translatesAutoresizingMaskIntoConstraints = false
         view.isUserInteractionEnabled = false
         view.backgroundColor = .clear
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.previewCornerRadius - UX.previewImageViewPadding
         view.clipsToBounds = true
         return view
@@ -129,7 +129,7 @@ final class FrequentlyVisitedSiteCardView: UIControl {
         layer.shadowOpacity = UX.shadowOpacity
         layer.shadowRadius = UX.shadowRadius
         layer.shadowOffset = CGSize(width: UX.shadowOffsetWidth, height: UX.shadowOffsetHeight)
-        layer.cornerCurve = .continuous
+        layer.reynardSetContinuousCornerCurve()
         layer.cornerRadius = UX.previewCornerRadius
         updateAppearance()
     }

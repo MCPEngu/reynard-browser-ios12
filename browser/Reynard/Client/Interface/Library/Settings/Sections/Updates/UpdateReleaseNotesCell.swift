@@ -74,7 +74,7 @@ final class UpdateReleaseNotesCell: UITableViewCell, UITextViewDelegate {
         iconView.contentMode = .scaleAspectFill
         iconView.clipsToBounds = true
         iconView.layer.cornerRadius = UX.iconCornerRadius
-        iconView.layer.cornerCurve = .continuous
+        iconView.layer.reynardSetContinuousCornerCurve()
         iconView.backgroundColor = .secondarySystemFill
         iconView.image = appIconImage()
         return iconView

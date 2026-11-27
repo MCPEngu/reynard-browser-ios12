@@ -15,6 +15,7 @@ final class BrowserWindow {
         return rootViewController.contentBrowserViewController
     }
     
+    @available(iOS 13.0, *)
     init(windowScene: UIWindowScene, startup: TabStartup) {
         rootViewController = BrowserViewController(startup: startup)
         rootViewController.sessionManager.setApplicationForeground(windowScene.activationState != .background)
@@ -25,6 +26,26 @@ final class BrowserWindow {
         window.makeKeyAndVisible()
         self.window = window
         
+        window.onUserInteraction = { [weak self] in
+            guard let self else {
+                return
+            }
+            BrowserWindowManager.shared.activate(self)
+        }
+    }
+
+    init(frame: CGRect, startup: TabStartup) {
+        rootViewController = BrowserViewController(startup: startup)
+        rootViewController.sessionManager.setApplicationForeground(UIApplication.shared.applicationState != .background)
+
+        let window = InteractionTrackingWindow(frame: frame)
+        if #available(iOS 13.0, *) {
+            window.overrideUserInterfaceStyle = AppAppearanceController.userInterfaceStyle(for: Prefs.AppearanceSettings.appAppearance)
+        }
+        window.rootViewController = rootViewController
+        window.makeKeyAndVisible()
+        self.window = window
+
         window.onUserInteraction = { [weak self] in
             guard let self else {
                 return

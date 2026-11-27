@@ -45,7 +45,13 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
         iconName: "reynard.ellipsis",
         action: #selector(didTapBookmarkMenu)
     )
-    private var legacyBookmarkMenuDelegate: LibraryLegacyMenuDelegate?
+    private var legacyBookmarkMenuDelegateStorage: AnyObject?
+
+    @available(iOS 13.0, *)
+    private var legacyBookmarkMenuDelegate: LibraryLegacyMenuDelegate? {
+        get { legacyBookmarkMenuDelegateStorage as? LibraryLegacyMenuDelegate }
+        set { legacyBookmarkMenuDelegateStorage = newValue }
+    }
     private lazy var bookmarkMenuItem: UIBarButtonItem = {
         let item = UIBarButtonItem(
             image: UIImage(named: "reynard.ellipsis"),
@@ -384,6 +390,7 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
         return didDelete
     }
     
+    @available(iOS 13.0, *)
     func tableView(
         _ tableView: UITableView,
         contextMenuConfigurationForRowAt indexPath: IndexPath,
@@ -547,6 +554,8 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
             if #unavailable(iOS 14.0) {
                 LibrarySharedUtils.presentLegacyContextMenu(from: bookmarkMenuButton)
             }
+        } else {
+            presentLegacyBookmarkMenu()
         }
     }
     
@@ -580,6 +589,7 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
         }
     }
     
+    @available(iOS 13.0, *)
     fileprivate func makeBookmarkMenu() -> UIMenu {
         UIMenu(title: "", children: [
             makeSortMenu(),
@@ -603,6 +613,7 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
         ])
     }
     
+    @available(iOS 13.0, *)
     private func makeSortMenu() -> UIMenu {
         let selectedOrder = Prefs.BookmarkSettings.sortOrders
         let sortOptions: [(title: String, order: BookmarkSortOrder)] = [
@@ -631,6 +642,59 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
         }
         
         return menu
+    }
+
+    private func presentLegacyBookmarkMenu() {
+        let anchorView: UIView? = showsNavigationMenu ? nil : bookmarkMenuButton
+        let presentAlert: (UIAlertController) -> Void = { [weak self] alert in
+            guard let self else { return }
+            if let popover = alert.popoverPresentationController {
+                if self.showsNavigationMenu {
+                    popover.barButtonItem = self.bookmarkMenuItem
+                } else if let anchorView {
+                    popover.sourceView = anchorView
+                    popover.sourceRect = CGRect(x: anchorView.bounds.midX, y: anchorView.bounds.midY, width: 1, height: 1)
+                }
+            }
+            self.present(alert, animated: true)
+        }
+
+        let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        menu.addAction(UIAlertAction(title: NSLocalizedString("Sort By", comment: ""), style: .default) { [weak self] _ in
+            guard let self else { return }
+            let selectedOrder = Prefs.BookmarkSettings.sortOrders
+            let sortOptions: [(title: String, order: BookmarkSortOrder)] = [
+                (NSLocalizedString("None", comment: "Sort option"), .none),
+                (NSLocalizedString("Date Added", comment: "Sort option"), .date_added),
+                (NSLocalizedString("Name", comment: "Sort option"), .name),
+                (NSLocalizedString("Address", comment: "Sort option"), .address),
+            ]
+            let sortSheet = UIAlertController(title: NSLocalizedString("Sort By", comment: ""), message: nil, preferredStyle: .actionSheet)
+            for option in sortOptions {
+                let prefix = option.order == selectedOrder ? "✓ " : ""
+                sortSheet.addAction(UIAlertAction(title: prefix + option.title, style: .default) { [weak self] _ in
+                    Prefs.BookmarkSettings.sortOrders = option.order
+                    self?.reloadBookmarkRows()
+                    self?.updateBookmarkMenu()
+                })
+            }
+            sortSheet.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+            presentAlert(sortSheet)
+        })
+        let foldersPrefix = Prefs.BookmarkSettings.placeFoldersOnTop ? "✓ " : ""
+        menu.addAction(UIAlertAction(title: foldersPrefix + NSLocalizedString("Show Folders on Top", comment: ""), style: .default) { [weak self] _ in
+            Prefs.BookmarkSettings.placeFoldersOnTop.toggle()
+            self?.reloadBookmarkRows()
+            self?.updateBookmarkMenu()
+        })
+        menu.addAction(UIAlertAction(title: NSLocalizedString("Edit Bookmarks", comment: ""), style: .default) { [weak self] _ in
+            self?.setEditing(true, animated: true)
+        })
+        menu.addAction(UIAlertAction(title: NSLocalizedString("New Folder", comment: ""), style: .default) { [weak self] _ in
+            self?.showNewFolderEditor()
+        })
+        menu.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+        presentAlert(menu)
     }
     
     private func installBookmarkNavigationMenuIfNeeded() {

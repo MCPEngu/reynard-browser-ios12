@@ -8,48 +8,70 @@
 import UIKit
 
 enum ApplicationMenuBuilder {
+    private static func makeKeyCommand(
+        title: String,
+        action: Selector,
+        input: String,
+        modifierFlags: UIKeyModifierFlags
+    ) -> UIKeyCommand {
+        if #available(iOS 13.0, *) {
+            return makeKeyCommand(
+                title: title,
+                action: action,
+                input: input,
+                modifierFlags: modifierFlags
+            )
+        }
+        return UIKeyCommand(
+            input: input,
+            modifierFlags: modifierFlags,
+            action: action,
+            discoverabilityTitle: title
+        )
+    }
+
     private static let commands: (
         file: [UIKeyCommand], edit: [UIKeyCommand], view: [UIKeyCommand],
         history: [UIKeyCommand], bookmarks: [UIKeyCommand], window: [UIKeyCommand]
     ) = {
         let fileCommands = [
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("New Tab", comment: ""),
                 action: #selector(BrowserViewController.newTabKeyCommand(_:)),
                 input: "t",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("New Private Tab", comment: ""),
                 action: #selector(BrowserViewController.newPrivateTabKeyCommand(_:)),
                 input: "n",
                 modifierFlags: [.command, .shift]
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Open Location", comment: ""),
                 action: #selector(BrowserViewController.focusAddressBarKeyCommand(_:)),
                 input: "l",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Close Tab", comment: ""),
                 action: #selector(BrowserViewController.closeTabKeyCommand(_:)),
                 input: "w",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Print", comment: ""),
                 action: #selector(BrowserViewController.printPageKeyCommand(_:)),
                 input: "p",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Downloads", comment: ""),
                 action: #selector(BrowserViewController.showDownloadsKeyCommand(_:)),
                 input: "j",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Settings", comment: ""),
                 action: #selector(BrowserViewController.showSettingsKeyCommand(_:)),
                 input: ",",
@@ -58,7 +80,7 @@ enum ApplicationMenuBuilder {
         ]
         
         let editCommands = [
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Find in Page", comment: ""),
                 action: #selector(BrowserViewController.findInPageKeyCommand(_:)),
                 input: "f",
@@ -67,43 +89,43 @@ enum ApplicationMenuBuilder {
         ]
         
         let viewCommands = [
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Reload Page", comment: ""),
                 action: #selector(BrowserViewController.reloadPageKeyCommand(_:)),
                 input: "r",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Show or Hide Reader", comment: ""),
                 action: #selector(BrowserViewController.toggleReaderKeyCommand(_:)),
                 input: "r",
                 modifierFlags: [.command, .shift]
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Zoom In", comment: ""),
                 action: #selector(BrowserViewController.zoomInKeyCommand(_:)),
                 input: "+",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Zoom Out", comment: ""),
                 action: #selector(BrowserViewController.zoomOutKeyCommand(_:)),
                 input: "-",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Actual Size", comment: ""),
                 action: #selector(BrowserViewController.actualSizeKeyCommand(_:)),
                 input: "0",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Show Tab Overview", comment: ""),
                 action: #selector(BrowserViewController.showTabOverviewKeyCommand(_:)),
                 input: "\\",
                 modifierFlags: [.command, .shift]
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Show or Hide Sidebar", comment: ""),
                 action: #selector(BrowserViewController.toggleSidebarKeyCommand(_:)),
                 input: "l",
@@ -112,25 +134,25 @@ enum ApplicationMenuBuilder {
         ]
         
         let historyCommands = [
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Back", comment: ""),
                 action: #selector(BrowserViewController.goBackKeyCommand(_:)),
                 input: "[",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Forward", comment: ""),
                 action: #selector(BrowserViewController.goForwardKeyCommand(_:)),
                 input: "]",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Show History", comment: ""),
                 action: #selector(BrowserViewController.showHistoryKeyCommand(_:)),
                 input: "y",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Reopen Last Closed Tab", comment: ""),
                 action: #selector(BrowserViewController.reopenLastClosedTabKeyCommand(_:)),
                 input: "t",
@@ -139,19 +161,19 @@ enum ApplicationMenuBuilder {
         ]
         
         let bookmarksCommands = [
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Show Bookmarks", comment: ""),
                 action: #selector(BrowserViewController.showBookmarksKeyCommand(_:)),
                 input: "o",
                 modifierFlags: [.command, .shift]
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Add Bookmark", comment: ""),
                 action: #selector(BrowserViewController.addBookmarkKeyCommand(_:)),
                 input: "d",
                 modifierFlags: .command
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Edit Bookmarks", comment: ""),
                 action: #selector(BrowserViewController.editBookmarksKeyCommand(_:)),
                 input: "b",
@@ -160,7 +182,7 @@ enum ApplicationMenuBuilder {
         ]
         
         let tabSelectionCommands = (1...9).map { number in
-            UIKeyCommand(
+            makeKeyCommand(
                 title: String(format: NSLocalizedString("Show Tab %d", comment: ""), number),
                 action: #selector(BrowserViewController.selectTabKeyCommand(_:)),
                 input: String(number),
@@ -170,14 +192,14 @@ enum ApplicationMenuBuilder {
         }
         
         let tabCyclingCommands = [
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Previous Tab", comment: ""),
                 action: #selector(BrowserViewController.previousTabKeyCommand(_:)),
                 input: "\t",
                 modifierFlags: [.control, .shift],
                 propertyList: "previousTabControl"
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Next Tab", comment: ""),
                 action: #selector(BrowserViewController.nextTabKeyCommand(_:)),
                 input: "\t",
@@ -191,20 +213,20 @@ enum ApplicationMenuBuilder {
         }
         
         let windowCommands = [
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Previous Tab", comment: ""),
                 action: #selector(BrowserViewController.previousTabKeyCommand(_:)),
                 input: "[",
                 modifierFlags: [.command, .shift]
             ),
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Next Tab", comment: ""),
                 action: #selector(BrowserViewController.nextTabKeyCommand(_:)),
                 input: "]",
                 modifierFlags: [.command, .shift]
             ),
         ] + tabCyclingCommands + tabSelectionCommands + [
-            UIKeyCommand(
+            makeKeyCommand(
                 title: NSLocalizedString("Close Other Tabs", comment: ""),
                 action: #selector(BrowserViewController.closeOtherTabsKeyCommand(_:)),
                 input: "w",
@@ -221,6 +243,7 @@ enum ApplicationMenuBuilder {
     static let keyCommands = commands.file + commands.edit + commands.view +
     commands.history + commands.bookmarks + commands.window
     
+    @available(iOS 13.0, *)
     static func build(with builder: UIMenuBuilder) {
         guard builder.system == UIMenuSystem.main else {
             return

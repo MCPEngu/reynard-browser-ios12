@@ -3,7 +3,7 @@ new file mode 100644
 index 000000000000..3c0be170464f
 --- /dev/null
 +++ b/widget/uikit/GeckoVideoFullscreenSupport.mm
-@@ -0,0 +1,1163 @@
+@@ -0,0 +1,1188 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -814,7 +814,11 @@ index 000000000000..3c0be170464f
 +
 +  UIView* geckoView = (UIView*)mGeckoChild->GetNativeData(NS_NATIVE_WIDGET);
 +  UIWindow* browserWindow = geckoView.window;
-+  if (![self openPlayerInScene:browserWindow.windowScene video:data]) {
++  if (@available(iOS 13.0, *)) {
++    if (![self openPlayerInScene:browserWindow.windowScene video:data]) {
++      return;
++    }
++  } else if (![self openPlayerInWindow:browserWindow video:data]) {
 +    return;
 +  }
 +
@@ -859,7 +863,11 @@ index 000000000000..3c0be170464f
 +
 +  if (mState == GeckoVideoFullscreenStateNone) {
 +    UIView* geckoView = (UIView*)mGeckoChild->GetNativeData(NS_NATIVE_WIDGET);
-+    if (![self openPlayerInScene:geckoView.window.windowScene video:state]) {
++    if (@available(iOS 13.0, *)) {
++      if (![self openPlayerInScene:geckoView.window.windowScene video:state]) {
++        return;
++      }
++    } else if (![self openPlayerInWindow:geckoView.window video:state]) {
 +      return;
 +    }
 +  } else if (mState != GeckoVideoFullscreenStatePrepared) {
@@ -890,8 +898,25 @@ index 000000000000..3c0be170464f
 +}
 +
 +- (BOOL)openPlayerInScene:(UIWindowScene*)windowScene
-+                    video:(NSDictionary*)video {
++                    video:(NSDictionary*)video API_AVAILABLE(ios(13.0)) {
 +  if (!windowScene) {
++    return NO;
++  }
++  UIWindow* window = [[UIWindow alloc] initWithWindowScene:windowScene];
++  return [self openPlayerWithAllocatedWindow:window video:video];
++}
++
++- (BOOL)openPlayerInWindow:(UIWindow*)browserWindow
++                     video:(NSDictionary*)video {
++  CGRect bounds = browserWindow ? browserWindow.bounds
++                                : UIScreen.mainScreen.bounds;
++  UIWindow* window = [[UIWindow alloc] initWithFrame:bounds];
++  return [self openPlayerWithAllocatedWindow:window video:video];
++}
++
++- (BOOL)openPlayerWithAllocatedWindow:(UIWindow*)window
++                                video:(NSDictionary*)video {
++  if (!window) {
 +    return NO;
 +  }
 +
@@ -914,7 +939,7 @@ index 000000000000..3c0be170464f
 +
 +  UIViewController* rootViewController =
 +      [[[UIViewController alloc] init] autorelease];
-+  mWindow = [[UIWindow alloc] initWithWindowScene:windowScene];
++  mWindow = window;
 +  mWindow.windowLevel = UIWindowLevelNormal + 1;
 +  mWindow.rootViewController = rootViewController;
 +  [rootViewController addChildViewController:mPlayerViewController];

@@ -97,7 +97,7 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
         view.backgroundColor = .clear
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.controlsCornerRadius
         view.layer.shadowOpacity = UX.shadowOpacity
         view.layer.shadowRadius = UX.shadowRadius
@@ -115,7 +115,7 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
             : .systemBackground.withAlphaComponent(0.8)
             return backgroundColor.resolvedColor(with: traitCollection)
         }
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.controlsCornerRadius
         view.layer.borderWidth = UX.borderWidth
         view.layer.borderColor = UIColor.separator.withAlphaComponent(0.2).cgColor
@@ -127,7 +127,7 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
         view.backgroundColor = .clear
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.controlsCornerRadius
         view.layer.shadowOpacity = UX.shadowOpacity
         view.layer.shadowRadius = UX.shadowRadius
@@ -145,7 +145,7 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
             : .systemBackground.withAlphaComponent(0.8)
             return backgroundColor.resolvedColor(with: traitCollection)
         }
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.controlsCornerRadius
         view.layer.borderWidth = UX.borderWidth
         view.layer.borderColor = UIColor.separator.withAlphaComponent(0.2).cgColor
@@ -515,11 +515,7 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
     ) -> UIButton {
         let button = UIButton(type: .system)
         button.translatesAutoresizingMaskIntoConstraints = false
-        let configuration = UIImage.SymbolConfiguration(
-            pointSize: UX.controlSymbolPointSize,
-            weight: .regular
-        )
-        button.setImage(UIImage(named: imageName, in: .main, with: configuration), for: .normal)
+        button.setImage(UIImage.reynardSymbol(named: imageName, pointSize: UX.controlSymbolPointSize, weight: .regular), for: .normal)
         button.tintColor = .label
         button.addTarget(self, action: action, for: .touchUpInside)
         return button

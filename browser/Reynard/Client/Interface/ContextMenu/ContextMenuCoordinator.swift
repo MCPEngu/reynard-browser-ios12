@@ -21,6 +21,7 @@ final class ContextMenuCoordinator: NSObject {
         static let targetedPreviewSideLength: CGFloat = 1
     }
     
+    @available(iOS 13.0, *)
     private final class MenuInteraction: UIContextMenuInteraction {
         @available(iOS 14.0, *)
         override var menuAppearance: UIContextMenuInteraction.appearance {
@@ -38,10 +39,16 @@ final class ContextMenuCoordinator: NSObject {
     private unowned let tabManager: TabManager
     private let tabActions: ContextMenuTabActions
     private var pendingContext: ContextMenuContext?
-    private var interaction: UIContextMenuInteraction?
+    private var interactionStorage: AnyObject?
     private var linkPreview: LinkPreviewViewController?
     private var isCommitting = false
     private var isPresenting = false
+
+    @available(iOS 13.0, *)
+    private var interaction: UIContextMenuInteraction? {
+        get { interactionStorage as? UIContextMenuInteraction }
+        set { interactionStorage = newValue }
+    }
     
     init(
         host: ContextMenuCoordinatorHost,
@@ -58,6 +65,9 @@ final class ContextMenuCoordinator: NSObject {
     }
     
     func configure() {
+        guard #available(iOS 13.0, *) else {
+            return
+        }
         guard interaction == nil else {
             return
         }
@@ -68,6 +78,10 @@ final class ContextMenuCoordinator: NSObject {
     }
     
     func present(at point: CGPoint, target: ContextMenuContext.Target, allowsPreview: Bool) {
+        guard #available(iOS 13.0, *) else {
+            presentLegacyActionSheet(at: point, target: target, allowsPreview: allowsPreview)
+            return
+        }
         guard let interaction,
               let interactionView = interaction.view,
               let host,
@@ -136,6 +150,7 @@ final class ContextMenuCoordinator: NSObject {
         linkPreview = nil
     }
     
+    @available(iOS 13.0, *)
     private func makeTargetedPreview() -> UITargetedPreview? {
         let sourcePoint = pendingContext?.point ?? CGPoint(
             x: contentView.bounds.midX,
@@ -182,8 +197,77 @@ final class ContextMenuCoordinator: NSObject {
         }
         pendingContext = nil
     }
+    private func presentLegacyActionSheet(
+        at point: CGPoint,
+        target: ContextMenuContext.Target,
+        allowsPreview: Bool
+    ) {
+        guard let host,
+              let window = contentView.window,
+              let presenter = UIApplication.shared.topViewController(in: window) else {
+            return
+        }
+        let sourcePoint = allowsPreview
+            ? contentView.convert(point, from: window.screen.coordinateSpace)
+            : point
+        let sourceRect = CGRect(origin: sourcePoint, size: CGSize(width: 1, height: 1))
+        let newTabDisposition = Prefs.BrowsingSettings.openLinksInNewTabsBehavior == .openInBackground
+            ? TabOpenDisposition.backgroundTab
+            : .newTab
+
+        var items: [LegacyActionSheetItem] = []
+        var title: String?
+
+        switch target {
+        case .link(let url):
+            title = url.absoluteString
+            items.append(LegacyActionSheetItem(title: NSLocalizedString("Open Link in New Tab", comment: "")) { [weak host] in
+                host?.contextMenuOpenLink(url, disposition: newTabDisposition)
+            })
+            items.append(LegacyActionSheetItem(title: NSLocalizedString("Open Link in New Private Tab", comment: "")) { [weak host] in
+                host?.contextMenuOpenLink(url, disposition: .newPrivateTab)
+            })
+            items.append(LegacyActionSheetItem(title: NSLocalizedString("Copy Link", comment: "")) {
+                UIPasteboard.general.string = url.absoluteString
+            })
+            items.append(LegacyActionSheetItem(title: NSLocalizedString("Share Link", comment: "")) { [weak host, weak contentView] in
+                guard let contentView else { return }
+                host?.contextMenuPresentShareSheet(items: [url], sourceView: contentView, sourceRect: sourceRect)
+            })
+        case .image(let imageURL, let linkURL):
+            title = (linkURL ?? imageURL).absoluteString
+            if let linkURL {
+                items.append(LegacyActionSheetItem(title: NSLocalizedString("Open Link in New Tab", comment: "")) { [weak host] in
+                    host?.contextMenuOpenLink(linkURL, disposition: newTabDisposition)
+                })
+                items.append(LegacyActionSheetItem(title: NSLocalizedString("Open Link in New Private Tab", comment: "")) { [weak host] in
+                    host?.contextMenuOpenLink(linkURL, disposition: .newPrivateTab)
+                })
+            }
+            items.append(LegacyActionSheetItem(title: NSLocalizedString("Open Image in New Tab", comment: "")) { [weak host] in
+                host?.contextMenuOpenLink(imageURL, disposition: .newTab)
+            })
+            items.append(LegacyActionSheetItem(title: NSLocalizedString("Copy Image URL", comment: "")) {
+                UIPasteboard.general.string = imageURL.absoluteString
+            })
+            items.append(LegacyActionSheetItem(title: NSLocalizedString("Share Image URL", comment: "")) { [weak host, weak contentView] in
+                guard let contentView else { return }
+                host?.contextMenuPresentShareSheet(items: [imageURL], sourceView: contentView, sourceRect: sourceRect)
+            })
+        }
+
+        Haptics.rigid()
+        host.contextMenuExpandToolbar()
+        presenter.presentLegacyActionSheet(
+            title: title,
+            items: items,
+            sourceView: contentView,
+            sourceRect: sourceRect
+        )
+    }
 }
 
+@available(iOS 13.0, *)
 extension ContextMenuCoordinator: UIContextMenuInteractionDelegate {
     @objc(_contextMenuInteraction:styleForMenuWithConfiguration:)
     func contextMenuInteraction(

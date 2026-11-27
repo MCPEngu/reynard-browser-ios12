@@ -385,11 +385,14 @@ final class BrowserPreferences {
                 case .light:
                     return .light
                 case .system:
-                    let style = UIApplication.shared.connectedScenes
-                        .compactMap { $0 as? UIWindowScene }
-                        .flatMap(\.windows)
-                        .first?.traitCollection.userInterfaceStyle
-                    return style == .dark ? .dark : .light
+                    if #available(iOS 13.0, *) {
+                        let style = UIApplication.shared.connectedScenes
+                            .compactMap { $0 as? UIWindowScene }
+                            .flatMap(\.windows)
+                            .first?.traitCollection.userInterfaceStyle
+                        return style == .dark ? .dark : .light
+                    }
+                    return .light
                 }
             }
             set {

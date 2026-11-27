@@ -29,6 +29,7 @@ final class BrowserWindowManager {
     
     // MARK: - Window Lifecycle
     
+    @available(iOS 13.0, *)
     func connect(_ windowScene: UIWindowScene, draggedTabID: UUID?) -> BrowserWindow {
         if windows.isEmpty {
             removeDiscardedWindows()
@@ -47,6 +48,16 @@ final class BrowserWindowManager {
         windows.append(window)
         return window
     }
+
+    func connectLegacyWindow() -> BrowserWindow {
+        if let existing = windows.first {
+            return existing
+        }
+        let startup = TabStartup(windowID: tabStore.windowID(forSceneID: "legacy-main-window"), transfer: nil)
+        let window = BrowserWindow(frame: UIScreen.main.bounds, startup: startup)
+        windows.append(window)
+        return window
+    }
     
     func activate(_ window: BrowserWindow) {
         guard let index = windows.firstIndex(where: { $0 === window }) else {
@@ -61,6 +72,9 @@ final class BrowserWindowManager {
     }
     
     private func removeDiscardedWindows() {
+        guard #available(iOS 13.0, *) else {
+            return
+        }
         let application = UIApplication.shared
         tabStore.removeWindows(
             notMatchingSceneIDs: Set(application.openSessions.map(\.persistentIdentifier)),
@@ -77,11 +91,13 @@ final class BrowserWindowManager {
             browser.tabManager.createTab(selecting: true, mode: .regular)
         }
         
-        let application = UIApplication.shared
-        tabStore.removeWindows(
-            notMatchingSceneIDs: Set(application.connectedScenes.map(\.session.persistentIdentifier)),
-            supportsMultipleScenes: application.supportsMultipleScenes
-        )
+        if #available(iOS 13.0, *) {
+            let application = UIApplication.shared
+            tabStore.removeWindows(
+                notMatchingSceneIDs: Set(application.connectedScenes.map(\.session.persistentIdentifier)),
+                supportsMultipleScenes: application.supportsMultipleScenes
+            )
+        }
     }
     
     func moveTab(withID tabID: UUID, to browser: BrowserViewController, at index: Int) {

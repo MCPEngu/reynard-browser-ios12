@@ -14,6 +14,7 @@ final class ToolbarButtonMenus {
         case forward
     }
     
+    @available(iOS 13.0, *)
     private final class NavigationMenuDelegate: NSObject, UIContextMenuInteractionDelegate {
         private let direction: NavigationDirection
         private let isReversed: Bool
@@ -88,6 +89,7 @@ final class ToolbarButtonMenus {
         }
     }
     
+    @available(iOS 13.0, *)
     private final class RecentlyClosedTabsMenuDelegate: NSObject, UIContextMenuInteractionDelegate {
         private let isAvailable: () -> Bool
         private let itemsProvider: () -> [TabManagementStore.RecentlyClosedTabSnapshot]
@@ -151,6 +153,7 @@ final class ToolbarButtonMenus {
         }
     }
     
+    @available(iOS 13.0, *)
     private final class LibraryMenuDelegate: NSObject, UIContextMenuInteractionDelegate {
         private let onSelect: (LibrarySection) -> Void
         
@@ -174,6 +177,7 @@ final class ToolbarButtonMenus {
         }
     }
     
+    @available(iOS 13.0, *)
     private final class TabOverviewMenuDelegate: NSObject, UIContextMenuInteractionDelegate {
         private let tabCountProvider: () -> Int
         private let onCloseAllTabs: () -> Void
@@ -244,10 +248,26 @@ final class ToolbarButtonMenus {
         }
     }
     
-    private var navigationMenuDelegates: [NavigationMenuDelegate] = []
-    private var recentlyClosedTabsMenuDelegates: [RecentlyClosedTabsMenuDelegate] = []
-    private var libraryMenuDelegates: [LibraryMenuDelegate] = []
-    private var tabOverviewMenuDelegates: [TabOverviewMenuDelegate] = []
+    private var navigationMenuDelegates: [AnyObject] = []
+    private var recentlyClosedTabsMenuDelegates: [AnyObject] = []
+    private var libraryMenuDelegates: [AnyObject] = []
+    private var tabOverviewMenuDelegates: [AnyObject] = []
+    private var legacyLongPressHandlers: [ObjectIdentifier: (UIView) -> Void] = [:]
+
+    private func installLegacyLongPress(on button: UIView, handler: @escaping (UIView) -> Void) {
+        legacyLongPressHandlers[ObjectIdentifier(button)] = handler
+        let recognizer = UILongPressGestureRecognizer(target: self, action: #selector(handleLegacyLongPress(_:)))
+        button.addGestureRecognizer(recognizer)
+    }
+
+    @objc private func handleLegacyLongPress(_ recognizer: UILongPressGestureRecognizer) {
+        guard recognizer.state == .began,
+              let view = recognizer.view,
+              let handler = legacyLongPressHandlers[ObjectIdentifier(view)] else {
+            return
+        }
+        handler(view)
+    }
     
     func installNavigationMenus(
         on backButton: ToolbarButton,
@@ -277,9 +297,19 @@ final class ToolbarButtonMenus {
         onSelect: @escaping (LibrarySection) -> Void
     ) {
         buttons.forEach { button in
-            let delegate = LibraryMenuDelegate(onSelect: onSelect)
-            button.addInteraction(UIContextMenuInteraction(delegate: delegate))
-            libraryMenuDelegates.append(delegate)
+            if #available(iOS 13.0, *) {
+                let delegate = LibraryMenuDelegate(onSelect: onSelect)
+                button.addInteraction(UIContextMenuInteraction(delegate: delegate))
+                libraryMenuDelegates.append(delegate)
+            } else {
+                installLegacyLongPress(on: button) { sourceView in
+                    guard let presenter = UIApplication.shared.topViewController() else { return }
+                    let items = LibrarySection.allCases.map { section in
+                        LegacyActionSheetItem(title: section.title) { onSelect(section) }
+                    }
+                    presenter.presentLegacyActionSheet(items: items, sourceView: sourceView)
+                }
+            }
         }
     }
     
@@ -292,15 +322,34 @@ final class ToolbarButtonMenus {
         onNewTab: @escaping () -> Void
     ) {
         buttons.forEach { button in
-            let delegate = TabOverviewMenuDelegate(
-                tabCountProvider: tabCountProvider,
-                onCloseAllTabs: onCloseAllTabs,
-                onCloseTab: onCloseTab,
-                onNewPrivateTab: onNewPrivateTab,
-                onNewTab: onNewTab
-            )
-            button.addInteraction(UIContextMenuInteraction(delegate: delegate))
-            tabOverviewMenuDelegates.append(delegate)
+            if #available(iOS 13.0, *) {
+                let delegate = TabOverviewMenuDelegate(
+                    tabCountProvider: tabCountProvider,
+                    onCloseAllTabs: onCloseAllTabs,
+                    onCloseTab: onCloseTab,
+                    onNewPrivateTab: onNewPrivateTab,
+                    onNewTab: onNewTab
+                )
+                button.addInteraction(UIContextMenuInteraction(delegate: delegate))
+                tabOverviewMenuDelegates.append(delegate)
+            } else {
+                installLegacyLongPress(on: button) { sourceView in
+                    guard let presenter = UIApplication.shared.topViewController() else { return }
+                    let tabCount = tabCountProvider()
+                    var items: [LegacyActionSheetItem] = []
+                    if tabCount > 1 {
+                        let title = String.localizedStringWithFormat(
+                            NSLocalizedString("Close %d Tabs", comment: "Tab count"),
+                            tabCount
+                        )
+                        items.append(LegacyActionSheetItem(title: title, style: .destructive) { onCloseAllTabs() })
+                    }
+                    items.append(LegacyActionSheetItem(title: NSLocalizedString("Close This Tab", comment: ""), style: .destructive) { onCloseTab() })
+                    items.append(LegacyActionSheetItem(title: NSLocalizedString("New Private Tab", comment: "")) { onNewPrivateTab() })
+                    items.append(LegacyActionSheetItem(title: NSLocalizedString("New Tab", comment: "")) { onNewTab() })
+                    presenter.presentLegacyActionSheet(items: items, sourceView: sourceView)
+                }
+            }
         }
     }
     
@@ -311,14 +360,29 @@ final class ToolbarButtonMenus {
         itemsProvider: @escaping (NavigationDirection) -> [GeckoSessionHistoryItem],
         onSelect: @escaping (NavigationDirection, Int) -> Void
     ) {
-        let delegate = NavigationMenuDelegate(
-            direction: direction,
-            isReversed: isReversed,
-            itemsProvider: itemsProvider,
-            onSelect: onSelect
-        )
-        button.addInteraction(UIContextMenuInteraction(delegate: delegate))
-        navigationMenuDelegates.append(delegate)
+        if #available(iOS 13.0, *) {
+            let delegate = NavigationMenuDelegate(
+                direction: direction,
+                isReversed: isReversed,
+                itemsProvider: itemsProvider,
+                onSelect: onSelect
+            )
+            button.addInteraction(UIContextMenuInteraction(delegate: delegate))
+            navigationMenuDelegates.append(delegate)
+        } else {
+            installLegacyLongPress(on: button) { sourceView in
+                let rawItems = itemsProvider(direction)
+                guard !rawItems.isEmpty, let presenter = UIApplication.shared.topViewController() else { return }
+                let indexed = Array(rawItems.enumerated())
+                let ordered = isReversed ? Array(indexed.reversed()) : indexed
+                let sheetItems = ordered.map { index, item in
+                    let trimmed = item.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    let title = (!trimmed.isEmpty && trimmed != item.url) ? trimmed : item.url
+                    return LegacyActionSheetItem(title: title) { onSelect(direction, index) }
+                }
+                presenter.presentLegacyActionSheet(items: sheetItems, sourceView: sourceView)
+            }
+        }
     }
     
     func installRecentlyClosedTabsMenu(
@@ -327,12 +391,30 @@ final class ToolbarButtonMenus {
         itemsProvider: @escaping () -> [TabManagementStore.RecentlyClosedTabSnapshot],
         onSelect: @escaping (UUID) -> Void
     ) {
-        let delegate = RecentlyClosedTabsMenuDelegate(
-            isAvailable: isAvailable,
-            itemsProvider: itemsProvider,
-            onSelect: onSelect
-        )
-        button.addInteraction(UIContextMenuInteraction(delegate: delegate))
-        recentlyClosedTabsMenuDelegates.append(delegate)
+        if #available(iOS 13.0, *) {
+            let delegate = RecentlyClosedTabsMenuDelegate(
+                isAvailable: isAvailable,
+                itemsProvider: itemsProvider,
+                onSelect: onSelect
+            )
+            button.addInteraction(UIContextMenuInteraction(delegate: delegate))
+            recentlyClosedTabsMenuDelegates.append(delegate)
+        } else {
+            installLegacyLongPress(on: button) { sourceView in
+                guard isAvailable(), let presenter = UIApplication.shared.topViewController() else { return }
+                let tabs = itemsProvider()
+                guard !tabs.isEmpty else { return }
+                let sheetItems = tabs.map { tab in
+                    let trimmed = tab.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let title = trimmed.isEmpty ? NSLocalizedString("Untitled", comment: "") : trimmed
+                    return LegacyActionSheetItem(title: title) { onSelect(tab.id) }
+                }
+                presenter.presentLegacyActionSheet(
+                    title: NSLocalizedString("Recently Closed Tabs", comment: ""),
+                    items: sheetItems,
+                    sourceView: sourceView
+                )
+            }
+        }
     }
 }

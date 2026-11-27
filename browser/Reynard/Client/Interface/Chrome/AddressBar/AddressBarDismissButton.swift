@@ -56,7 +56,7 @@ final class AddressBarDismissButton: UIButton {
             traitCollection.userInterfaceStyle == .dark ? .tertiarySystemBackground : .systemBackground
         }
         tintColor = .label
-        layer.cornerCurve = .continuous
+        layer.reynardSetContinuousCornerCurve()
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowRadius = UX.dismissButtonShadowRadius
         layer.shadowOffset = UX.dismissButtonShadowOffset
@@ -64,10 +64,7 @@ final class AddressBarDismissButton: UIButton {
         layer.borderWidth = UX.dismissButtonBorderWidth
         updateBorderColor()
         setImage(UIImage(named: "reynard.xmark"), for: .normal)
-        setPreferredSymbolConfiguration(
-            UIImage.SymbolConfiguration(pointSize: UX.dismissButtonSymbolPointSize, weight: .regular),
-            forImageIn: .normal
-        )
+        reynardSetPreferredSymbolConfiguration(pointSize: UX.dismissButtonSymbolPointSize, weight: .regular)
     }
     
     private func updateBorderColor() {

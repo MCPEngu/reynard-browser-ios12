@@ -104,7 +104,7 @@ final class ActionBar: UIView {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
         view.backgroundColor = .clear
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.closeButtonCornerRadius
         view.layer.shadowColor = UIColor.black.cgColor
         view.layer.shadowOpacity = UX.shadowOpacity
@@ -122,7 +122,7 @@ final class ActionBar: UIView {
             : .systemBackground.withAlphaComponent(0.8)
             return backgroundColor.resolvedColor(with: traitCollection)
         }
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.closeButtonCornerRadius
         view.layer.borderWidth = UX.borderWidth
         view.layer.borderColor = UIColor.separator.withAlphaComponent(0.2).cgColor
@@ -140,8 +140,7 @@ final class ActionBar: UIView {
     private lazy var closeButton: UIButton = {
         let button = UIButton(type: .system)
         button.translatesAutoresizingMaskIntoConstraints = false
-        let configuration = UIImage.SymbolConfiguration(pointSize: UX.closeSymbolPointSize, weight: .regular)
-        button.setImage(UIImage(named: "reynard.xmark", in: .main, with: configuration), for: .normal)
+        button.setImage(UIImage.reynardSymbol(named: "reynard.xmark", pointSize: UX.closeSymbolPointSize, weight: .regular), for: .normal)
         button.tintColor = .secondaryLabel
         button.backgroundColor = .clear
         button.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)

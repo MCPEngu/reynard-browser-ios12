@@ -10,7 +10,7 @@ import GeckoView
 import UIKit
 import Darwin
 
-@available(iOS, introduced: 13.0, obsoleted: 14.0)
+@available(iOS, introduced: 12.0, obsoleted: 14.0)
 private func configureUnsandboxedAppDataDirectories() {
     guard let cachesDirectory = FileManager.default.urls(
         for: .cachesDirectory,
@@ -83,9 +83,13 @@ if #unavailable(iOS 14.0),
 
 configureSandboxExtension()
 
-_ = NotificationCenter.default.addObserver(forName: Notification.Name("GeckoView.BuildMenu"), object: nil, queue: .main) { notification in
-    guard let builder = notification.object as? UIMenuBuilder else { return }
-    ApplicationMenuBuilder.build(with: builder)
+if #available(iOS 13.0, *) {
+    _ = NotificationCenter.default.addObserver(forName: Notification.Name("GeckoView.BuildMenu"), object: nil, queue: .main) { notification in
+        guard let builder = notification.object as? UIMenuBuilder else { return }
+        ApplicationMenuBuilder.build(with: builder)
+    }
 }
+
+LegacyWindowBootstrap.installIfNeeded()
 
 GeckoRuntime.main(argc: CommandLine.argc, argv: CommandLine.unsafeArgv)

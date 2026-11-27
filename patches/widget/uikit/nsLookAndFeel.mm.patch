@@ -2,7 +2,7 @@ diff --git a/widget/uikit/nsLookAndFeel.mm b/widget/uikit/nsLookAndFeel.mm
 index f487a519ce44..3b201adfc217 100644
 --- a/widget/uikit/nsLookAndFeel.mm
 +++ b/widget/uikit/nsLookAndFeel.mm
-@@ -4,20 +4,58 @@
+@@ -4,20 +4,63 @@
  
  #import <UIKit/UIColor.h>
  #import <UIKit/UIInterface.h>
@@ -26,14 +26,19 @@ index f487a519ce44..3b201adfc217 100644
 +static bool GetSystemUsesDarkTheme() {
 +  if (!sSystemUsesDarkThemeInitialized) {
 +    sSystemUsesDarkThemeInitialized = true;
-+    sSystemUsesDarkTheme =
-+        [UIScreen mainScreen].traitCollection.userInterfaceStyle ==
-+        UIUserInterfaceStyleDark;
++    if (@available(iOS 13.0, *)) {
++      sSystemUsesDarkTheme =
++          [UIScreen mainScreen].traitCollection.userInterfaceStyle ==
++          UIUserInterfaceStyleDark;
++    } else {
++      sSystemUsesDarkTheme = false;
++    }
 +  }
 +  return sSystemUsesDarkTheme;
 +}
 +
-+static UITraitCollection* TraitCollectionForScheme(ColorScheme aColorScheme) {
++static UITraitCollection* TraitCollectionForScheme(ColorScheme aColorScheme)
++    API_AVAILABLE(ios(13.0)) {
 +  const auto style = aColorScheme == ColorScheme::Dark
 +                         ? UIUserInterfaceStyleDark
 +                         : UIUserInterfaceStyleLight;
@@ -61,19 +66,40 @@ index f487a519ce44..3b201adfc217 100644
  static nscolor GetColorFromUIColor(UIColor* aColor) {
    CGColorRef cgColor = [aColor CGColor];
    CGColorSpaceModel model = CGColorSpaceGetModel(CGColorGetColorSpace(cgColor));
-@@ -34,6 +72,11 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -34,6 +77,32 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
    return 0;
  }
  
-+static nscolor GetResolvedColor(UIColor* aColor, ColorScheme aColorScheme) {
++static nscolor GetResolvedColor(UIColor* aColor, ColorScheme aColorScheme)
++    API_AVAILABLE(ios(13.0)) {
 +  return GetColorFromUIColor([aColor
 +      resolvedColorWithTraitCollection:TraitCollectionForScheme(aColorScheme)]);
++}
++
++static nscolor LegacyLabelColor(ColorScheme aColorScheme) {
++  return aColorScheme == ColorScheme::Dark ? NS_RGB(0xFF, 0xFF, 0xFF)
++                                           : NS_RGB(0x00, 0x00, 0x00);
++}
++
++static nscolor LegacySecondaryLabelColor(ColorScheme aColorScheme) {
++  return aColorScheme == ColorScheme::Dark ? NS_RGBA(0xEB, 0xEB, 0xF5, 0x99)
++                                           : NS_RGBA(0x3C, 0x3C, 0x43, 0x99);
++}
++
++static nscolor LegacySystemBackgroundColor(ColorScheme aColorScheme) {
++  return aColorScheme == ColorScheme::Dark ? NS_RGB(0x00, 0x00, 0x00)
++                                           : NS_RGB(0xFF, 0xFF, 0xFF);
++}
++
++static nscolor LegacySecondarySystemBackgroundColor(ColorScheme aColorScheme) {
++  return aColorScheme == ColorScheme::Dark ? NS_RGB(0x1C, 0x1C, 0x1E)
++                                           : NS_RGB(0xF2, 0xF2, 0xF7);
 +}
 +
  void nsLookAndFeel::NativeInit() { EnsureInit(); }
  
  void nsLookAndFeel::RefreshImpl() {
-@@ -49,9 +92,13 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -49,9 +118,13 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
    nsresult res = NS_OK;
  
    switch (aID) {
@@ -89,21 +115,29 @@ index f487a519ce44..3b201adfc217 100644
      case ColorID::MozMenuhover:
        aResult = NS_RGB(0xee, 0xee, 0xee);
        break;
-@@ -92,7 +139,7 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -92,7 +165,11 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
      case ColorID::Menutext:
      case ColorID::Infotext:
      case ColorID::Windowtext:
 -      aResult = mColorDarkText;
-+      aResult = GetResolvedColor([UIColor labelColor], aColorScheme);
++      if (@available(iOS 13.0, *)) {
++        aResult = GetResolvedColor([UIColor labelColor], aColorScheme);
++      } else {
++        aResult = LegacyLabelColor(aColorScheme);
++      }
        break;
      case ColorID::Activecaption:
        aResult = NS_RGB(0xff, 0xff, 0xff);
-@@ -101,14 +148,15 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -101,14 +178,23 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
        aResult = NS_RGB(0x00, 0x00, 0x00);
        break;
      case ColorID::Appworkspace:
 -      aResult = NS_RGB(0xFF, 0xFF, 0xFF);
-+      aResult = GetResolvedColor([UIColor systemBackgroundColor], aColorScheme);
++      if (@available(iOS 13.0, *)) {
++        aResult = GetResolvedColor([UIColor systemBackgroundColor], aColorScheme);
++      } else {
++        aResult = LegacySystemBackgroundColor(aColorScheme);
++      }
        break;
      case ColorID::Background:
        aResult = NS_RGB(0x63, 0x63, 0xCE);
@@ -111,45 +145,69 @@ index f487a519ce44..3b201adfc217 100644
      case ColorID::Buttonface:
      case ColorID::MozButtonhoverface:
 -      aResult = NS_RGB(0xF0, 0xF0, 0xF0);
-+      aResult = GetResolvedColor([UIColor secondarySystemBackgroundColor],
-+                                 aColorScheme);
++      if (@available(iOS 13.0, *)) {
++        aResult = GetResolvedColor([UIColor secondarySystemBackgroundColor],
++                                   aColorScheme);
++      } else {
++        aResult = LegacySecondarySystemBackgroundColor(aColorScheme);
++      }
        break;
      case ColorID::Buttonhighlight:
        aResult = NS_RGB(0xFF, 0xFF, 0xFF);
-@@ -117,7 +165,7 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -117,7 +203,11 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
        aResult = NS_RGB(0xDC, 0xDC, 0xDC);
        break;
      case ColorID::Graytext:
 -      aResult = NS_RGB(0x44, 0x44, 0x44);
-+      aResult = GetResolvedColor([UIColor secondaryLabelColor], aColorScheme);
++      if (@available(iOS 13.0, *)) {
++        aResult = GetResolvedColor([UIColor secondaryLabelColor], aColorScheme);
++      } else {
++        aResult = LegacySecondaryLabelColor(aColorScheme);
++      }
        break;
      case ColorID::Inactiveborder:
        aResult = NS_RGB(0xff, 0xff, 0xff);
-@@ -147,7 +195,7 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -147,7 +237,11 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
        aResult = NS_RGB(0xDA, 0xDA, 0xDA);
        break;
      case ColorID::Menu:
 -      aResult = NS_RGB(0xff, 0xff, 0xff);
-+      aResult = GetResolvedColor([UIColor systemBackgroundColor], aColorScheme);
++      if (@available(iOS 13.0, *)) {
++        aResult = GetResolvedColor([UIColor systemBackgroundColor], aColorScheme);
++      } else {
++        aResult = LegacySystemBackgroundColor(aColorScheme);
++      }
        break;
      case ColorID::Infobackground:
        aResult = NS_RGB(0xFF, 0xFF, 0xC7);
-@@ -158,21 +206,22 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -158,21 +252,38 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
      case ColorID::Window:
      case ColorID::Field:
      case ColorID::MozCombobox:
 -      aResult = NS_RGB(0xff, 0xff, 0xff);
-+      aResult = GetResolvedColor([UIColor systemBackgroundColor], aColorScheme);
++      if (@available(iOS 13.0, *)) {
++        aResult = GetResolvedColor([UIColor systemBackgroundColor], aColorScheme);
++      } else {
++        aResult = LegacySystemBackgroundColor(aColorScheme);
++      }
        break;
      case ColorID::Fieldtext:
      case ColorID::MozComboboxtext:
 -      aResult = mColorDarkText;
-+      aResult = GetResolvedColor([UIColor labelColor], aColorScheme);
++      if (@available(iOS 13.0, *)) {
++        aResult = GetResolvedColor([UIColor labelColor], aColorScheme);
++      } else {
++        aResult = LegacyLabelColor(aColorScheme);
++      }
        break;
      case ColorID::MozDialog:
 -      aResult = NS_RGB(0xaa, 0xaa, 0xaa);
-+      aResult = GetResolvedColor([UIColor secondarySystemBackgroundColor],
-+                                 aColorScheme);
++      if (@available(iOS 13.0, *)) {
++        aResult = GetResolvedColor([UIColor secondarySystemBackgroundColor],
++                                   aColorScheme);
++      } else {
++        aResult = LegacySecondarySystemBackgroundColor(aColorScheme);
++      }
        break;
      case ColorID::MozDialogtext:
      case ColorID::MozCellhighlighttext:
@@ -157,11 +215,15 @@ index f487a519ce44..3b201adfc217 100644
      case ColorID::MozColheadertext:
      case ColorID::MozColheaderhovertext:
 -      aResult = mColorDarkText;
-+      aResult = GetResolvedColor([UIColor labelColor], aColorScheme);
++      if (@available(iOS 13.0, *)) {
++        aResult = GetResolvedColor([UIColor labelColor], aColorScheme);
++      } else {
++        aResult = LegacyLabelColor(aColorScheme);
++      }
        break;
      case ColorID::MozMacFocusring:
        aResult = NS_RGB(0x3F, 0x98, 0xDD);
-@@ -196,6 +245,7 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -196,6 +307,7 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
        break;
      case ColorID::Linktext:
      case ColorID::Activetext:
@@ -169,7 +231,7 @@ index f487a519ce44..3b201adfc217 100644
      case ColorID::TargetTextBackground:
      case ColorID::TargetTextForeground:
        aResult = GetStandinForNativeColor(aID, aColorScheme);
-@@ -293,6 +343,9 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -293,6 +405,9 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
      case IntID::SpellCheckerUnderlineStyle:
        aResult = static_cast<int32_t>(StyleTextDecorationStyle::Dotted);
        break;
@@ -179,7 +241,7 @@ index f487a519ce44..3b201adfc217 100644
      case IntID::ContextMenuOffsetVertical:
      case IntID::ContextMenuOffsetHorizontal:
        aResult = 2;
-@@ -301,6 +354,11 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -301,6 +416,11 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
        aResult = 0;
        res = NS_ERROR_FAILURE;
    }
@@ -191,7 +253,7 @@ index f487a519ce44..3b201adfc217 100644
    return res;
  }
  
-@@ -325,20 +383,10 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -325,20 +445,10 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
  
  bool nsLookAndFeel::NativeGetFont(FontID aID, nsString& aFontName,
                                    gfxFontStyle& aFontStyle) {
@@ -216,7 +278,7 @@ index f487a519ce44..3b201adfc217 100644
  }
  
  void nsLookAndFeel::EnsureInit() {
-@@ -347,7 +395,7 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
+@@ -347,7 +457,7 @@ static nscolor GetColorFromUIColor(UIColor* aColor) {
    }
    mInitialized = true;
  

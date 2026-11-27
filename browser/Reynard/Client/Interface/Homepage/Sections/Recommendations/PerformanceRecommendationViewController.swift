@@ -103,7 +103,7 @@ final class PerformanceRecommendationViewController: UIViewController, HomepageR
     private let cardView: UIView = {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.cornerRadius
         view.clipsToBounds = true
         view.backgroundColor = .clear
@@ -114,7 +114,7 @@ final class PerformanceRecommendationViewController: UIViewController, HomepageR
         let view = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterial))
         view.translatesAutoresizingMaskIntoConstraints = false
         view.isUserInteractionEnabled = false
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.cornerRadius
         view.clipsToBounds = true
         return view
@@ -280,10 +280,9 @@ final class PerformanceRecommendationViewController: UIViewController, HomepageR
     }
     
     private func makeActionButton(title: String, imageName: String, action: Selector) -> UIButton {
-        let configuration = UIImage.SymbolConfiguration(pointSize: UX.actionIconSize, weight: .regular)
         let button = UIButton(type: .system)
         button.setTitle(title, for: .normal)
-        button.setImage(UIImage(named: imageName, in: .main, with: configuration), for: .normal)
+        button.setImage(UIImage.reynardSymbol(named: imageName, pointSize: UX.actionIconSize, weight: .regular), for: .normal)
         button.tintColor = .label
         button.titleLabel?.font = .preferredFont(forTextStyle: .body)
         button.titleLabel?.adjustsFontForContentSizeCategory = true

@@ -92,7 +92,7 @@ final class LibraryActionButton: UIButton {
     private func configureAppearance() {
         translatesAutoresizingMaskIntoConstraints = false
         tintColor = .label
-        layer.cornerCurve = .continuous
+        layer.reynardSetContinuousCornerCurve()
         layer.masksToBounds = true
     }
 }

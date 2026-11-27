@@ -3,7 +3,7 @@ new file mode 100644
 index 000000000000..d79ba43796fb
 --- /dev/null
 +++ b/widget/uikit/GeckoPointerSupport.h
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,50 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -26,6 +26,9 @@ index 000000000000..d79ba43796fb
 +
 +@class ChildView;
 +
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wunguarded-availability-new"
++
 +@interface GeckoPointerSupport
 +    : NSObject <UIGestureRecognizerDelegate, UIPointerInteractionDelegate>
 +
@@ -47,5 +50,7 @@ index 000000000000..d79ba43796fb
 +- (void)widgetDestroyed;
 +
 +@end
++
++#pragma clang diagnostic pop
 +
 +#endif

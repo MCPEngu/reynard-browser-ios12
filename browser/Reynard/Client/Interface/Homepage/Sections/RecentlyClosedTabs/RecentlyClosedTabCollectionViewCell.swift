@@ -28,7 +28,7 @@ final class RecentlyClosedTabCollectionViewCell: UICollectionViewCell {
         let view = UIVisualEffectView(effect: UIBlurEffect(style: .systemChromeMaterial))
         view.translatesAutoresizingMaskIntoConstraints = false
         view.isUserInteractionEnabled = false
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.pillCornerRadius
         view.clipsToBounds = true
         return view
@@ -95,7 +95,7 @@ final class RecentlyClosedTabCollectionViewCell: UICollectionViewCell {
         contentView.backgroundColor = .clear
         clipsToBounds = false
         contentView.clipsToBounds = false
-        layer.cornerCurve = .continuous
+        layer.reynardSetContinuousCornerCurve()
         layer.cornerRadius = UX.pillCornerRadius
         layer.shadowOpacity = UX.shadowOpacity
         layer.shadowRadius = UX.shadowRadius

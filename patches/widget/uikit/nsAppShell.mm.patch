@@ -2,13 +2,17 @@ diff --git a/widget/uikit/nsAppShell.mm b/widget/uikit/nsAppShell.mm
 index 3883f1ade00b..56c01ccd0e50 100644
 --- a/widget/uikit/nsAppShell.mm
 +++ b/widget/uikit/nsAppShell.mm
-@@ -3,17 +3,25 @@
+@@ -3,17 +3,29 @@
   * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
  
  #import <UIKit/UIApplication.h>
++#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 130000
 +#import <UIKit/UIMenuBuilder.h>
 +#import <UIKit/UIResponder.h>
 +#import <UIKit/UIScene.h>
++#else
++#import <UIKit/UIResponder.h>
++#endif
  #import <UIKit/UIScreen.h>
  #import <UIKit/UIWindow.h>
  
@@ -28,7 +32,7 @@ index 3883f1ade00b..56c01ccd0e50 100644
  #include "mozilla/widget/ScreenManager.h"
  #include "nsAppRunner.h"
  #include "nsAppShell.h"
-@@ -21,7 +29,9 @@
+@@ -21,7 +33,9 @@
  #include "nsComponentManager.h"
  #include "nsDirectoryServiceDefs.h"
  #include "nsIAppStartup.h"
@@ -38,7 +42,7 @@ index 3883f1ade00b..56c01ccd0e50 100644
  #include "nsIRollupListener.h"
  #include "nsIWidget.h"
  #include "nsMemoryPressure.h"
-@@ -42,25 +52,146 @@
+@@ -42,25 +56,159 @@
    fprintf(stderr, "\n")
  
  static void ApplicationWillTerminate(bool aCallExit);
@@ -109,7 +113,8 @@ index 3883f1ade00b..56c01ccd0e50 100644
  
  @implementation AppShellDelegate
  
-+- (void)buildMenuWithBuilder:(id<UIMenuBuilder>)builder {
++- (void)buildMenuWithBuilder:(id<UIMenuBuilder>)builder
++    API_AVAILABLE(ios(13.0)) {
 +  [super buildMenuWithBuilder:builder];
 +  [[NSNotificationCenter defaultCenter]
 +      postNotificationName:@"GeckoView.BuildMenu"
@@ -128,15 +133,17 @@ index 3883f1ade00b..56c01ccd0e50 100644
 +
 +  NSNotificationCenter* notificationCenter =
 +      [NSNotificationCenter defaultCenter];
-+  for (NSNotificationName name in @[
-+         UISceneDidActivateNotification, UISceneWillDeactivateNotification,
-+         UISceneWillEnterForegroundNotification,
-+         UISceneDidEnterBackgroundNotification, UISceneDidDisconnectNotification
-+       ]) {
-+    [notificationCenter addObserver:self
-+                           selector:@selector(sceneStateDidChange:)
-+                               name:name
-+                             object:nil];
++  if (@available(iOS 13.0, *)) {
++    for (NSNotificationName name in @[
++           UISceneDidActivateNotification, UISceneWillDeactivateNotification,
++           UISceneWillEnterForegroundNotification,
++           UISceneDidEnterBackgroundNotification, UISceneDidDisconnectNotification
++         ]) {
++      [notificationCenter addObserver:self
++                             selector:@selector(sceneStateDidChange:)
++                                 name:name
++                               object:nil];
++    }
 +  }
 +  [notificationCenter addObserver:self
 +                         selector:@selector(thermalStateDidChange:)
@@ -171,10 +178,20 @@ index 3883f1ade00b..56c01ccd0e50 100644
  }
  
 +- (void)application:(UIApplication*)application
-+    didDiscardSceneSessions:(NSSet<UISceneSession*>*)sceneSessions {
++    didDiscardSceneSessions:(NSSet<UISceneSession*>*)sceneSessions
++    API_AVAILABLE(ios(13.0)) {
 +  [[NSNotificationCenter defaultCenter]
 +      postNotificationName:@"GeckoView.DidDiscardSceneSessions"
 +                    object:sceneSessions];
++}
++
++- (BOOL)application:(UIApplication*)app
++            openURL:(NSURL*)url
++            options:(NSDictionary<UIApplicationOpenURLOptionsKey, id>*)options {
++  [[NSNotificationCenter defaultCenter]
++      postNotificationName:@"GeckoView.OpenURL"
++                    object:url];
++  return YES;
 +}
 +
 +- (void)dealloc {
@@ -186,7 +203,7 @@ index 3883f1ade00b..56c01ccd0e50 100644
  - (void)applicationWillTerminate:(UIApplication*)application {
    ALOG("[AppShellDelegate applicationWillTerminate:]");
    ApplicationWillTerminate(/* aCallExit */ false);
-@@ -68,18 +199,166 @@ - (void)applicationWillTerminate:(UIApplication*)application {
+@@ -68,18 +216,168 @@ - (void)applicationWillTerminate:(UIApplication*)application {
  
  - (void)applicationDidBecomeActive:(UIApplication*)application {
    ALOG("[AppShellDelegate applicationDidBecomeActive:]");
@@ -233,24 +250,26 @@ index 3883f1ade00b..56c01ccd0e50 100644
 +}
 +
 +- (void)sceneStateDidChange:(NSNotification*)notification {
-+  dispatch_async(dispatch_get_main_queue(), ^{
-+    BOOL isForeground = NO;
-+    BOOL isActive = NO;
-+    for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
-+      UISceneActivationState state = scene.activationState;
-+      isActive |= state == UISceneActivationStateForegroundActive;
-+      isForeground |= state == UISceneActivationStateForegroundActive ||
-+                      state == UISceneActivationStateForegroundInactive;
-+    }
++  if (@available(iOS 13.0, *)) {
++    dispatch_async(dispatch_get_main_queue(), ^{
++      BOOL isForeground = NO;
++      BOOL isActive = NO;
++      for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
++        UISceneActivationState state = scene.activationState;
++        isActive |= state == UISceneActivationStateForegroundActive;
++        isForeground |= state == UISceneActivationStateForegroundActive ||
++                        state == UISceneActivationStateForegroundInactive;
++      }
 +
-+    if (isForeground) {
-+      [self handleForegroundTransition:YES];
-+      [self handleActiveTransition:isActive];
-+    } else {
-+      [self handleActiveTransition:NO];
-+      [self handleForegroundTransition:NO];
-+    }
-+  });
++      if (isForeground) {
++        [self handleForegroundTransition:YES];
++        [self handleActiveTransition:isActive];
++      } else {
++        [self handleActiveTransition:NO];
++        [self handleForegroundTransition:NO];
++      }
++    });
++  }
 +}
 +
 +- (void)thermalStateDidChange:(NSNotification*)notification {
@@ -354,7 +373,7 @@ index 3883f1ade00b..56c01ccd0e50 100644
  // nsAppShell implementation
  
  NS_IMETHODIMP
-@@ -112,6 +391,7 @@ - (void)applicationDidReceiveMemoryWarning:(UIApplication*)application {
+@@ -112,6 +410,7 @@ - (void)applicationDidReceiveMemoryWarning:(UIApplication*)application {
    }
  
    gAppShell = NULL;
@@ -362,7 +381,7 @@ index 3883f1ade00b..56c01ccd0e50 100644
  }
  
  // Init
-@@ -154,6 +434,10 @@ - (void)applicationDidReceiveMemoryWarning:(UIApplication*)application {
+@@ -154,6 +453,10 @@ - (void)applicationDidReceiveMemoryWarning:(UIApplication*)application {
  
    nsresult rv = nsBaseAppShell::Init();
  
@@ -373,7 +392,7 @@ index 3883f1ade00b..56c01ccd0e50 100644
    nsCOMPtr<nsIObserverService> obsServ =
        mozilla::services::GetObserverService();
    if (obsServ) {
-@@ -280,8 +564,26 @@ - (void)applicationDidReceiveMemoryWarning:(UIApplication*)application {
+@@ -280,8 +583,26 @@ - (void)applicationDidReceiveMemoryWarning:(UIApplication*)application {
  nsAppShell::Run(void) {
    ALOG("nsAppShell::Run");
  
@@ -401,7 +420,7 @@ index 3883f1ade00b..56c01ccd0e50 100644
      char argv[1][4] = {"app"};
      UIApplicationMain(1, (char**)argv, nil, @"AppShellDelegate");
      // UIApplicationMain doesn't exit. :-(
-@@ -289,6 +591,11 @@ - (void)applicationDidReceiveMemoryWarning:(UIApplication*)application {
+@@ -289,6 +610,11 @@ - (void)applicationDidReceiveMemoryWarning:(UIApplication*)application {
      rv = nsBaseAppShell::Run();
    }
  
@@ -413,7 +432,7 @@ index 3883f1ade00b..56c01ccd0e50 100644
    return rv;
  }
  
-@@ -298,7 +605,10 @@ - (void)applicationDidReceiveMemoryWarning:(UIApplication*)application {
+@@ -298,7 +624,10 @@ - (void)applicationDidReceiveMemoryWarning:(UIApplication*)application {
  
    mTerminated = true;
  
@@ -425,7 +444,7 @@ index 3883f1ade00b..56c01ccd0e50 100644
      // Dispatch a native event to the main queue to terminate. XPCOM doesn't
      // like being shut down from within an XPCOM runnable, so we cannot use
      // `NS_DispatchToMainThread` here.
-@@ -318,6 +628,11 @@ static void ApplicationWillTerminate(bool aCallExit) {
+@@ -318,6 +647,11 @@ static void ApplicationWillTerminate(bool aCallExit) {
      return;
    }
  
@@ -437,7 +456,7 @@ index 3883f1ade00b..56c01ccd0e50 100644
    // Perform the steps which would normally happen after nsAppShell::Run, such
    // as `~ScopedXPCOMStartup`, as UIApplicationMain will never shutdown.
    if (nsCOMPtr<nsIAppStartup> appStartup = components::AppStartup::Service()) {
-@@ -330,12 +645,18 @@ static void ApplicationWillTerminate(bool aCallExit) {
+@@ -330,12 +664,18 @@ static void ApplicationWillTerminate(bool aCallExit) {
  
    gDirServiceProvider->DoShutdown();
  

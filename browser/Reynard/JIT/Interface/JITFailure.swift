@@ -68,8 +68,7 @@ final class JITFailureView: UIView {
         backgroundColor = .systemBackground
         let horizontalInset: CGFloat = 24
         
-        let symbolConfiguration = UIImage.SymbolConfiguration(pointSize: 96, weight: .regular)
-        symbolImageView.image = UIImage(named: "reynard.bolt.slash", in: .main, with: symbolConfiguration)
+        symbolImageView.image = UIImage.reynardSymbol(named: "reynard.bolt.slash", pointSize: 96, weight: .regular)
         symbolImageView.tintColor = .label
         symbolImageView.contentMode = .scaleAspectFit
         symbolImageView.setContentHuggingPriority(.required, for: .vertical)
@@ -92,7 +91,7 @@ final class JITFailureView: UIView {
         
         errorContainerView.backgroundColor = .secondarySystemBackground
         errorContainerView.layer.cornerRadius = 12
-        errorContainerView.layer.cornerCurve = .continuous
+        errorContainerView.layer.reynardSetContinuousCornerCurve()
         errorContainerView.translatesAutoresizingMaskIntoConstraints = false
         
         errorScrollView.translatesAutoresizingMaskIntoConstraints = false
@@ -118,7 +117,7 @@ final class JITFailureView: UIView {
         quitButton.backgroundColor = .label
         quitButton.setTitleColor(.systemBackground, for: .normal)
         quitButton.layer.cornerRadius = 12
-        quitButton.layer.cornerCurve = .continuous
+        quitButton.layer.reynardSetContinuousCornerCurve()
         quitButton.contentEdgeInsets = UIEdgeInsets(top: 14, left: 20, bottom: 14, right: 20)
         quitButton.accessibilityTraits.insert(.button)
         

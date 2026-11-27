@@ -47,10 +47,10 @@ final class AddressBarPositionOptionControl: UIControl {
         let secondary = UIColor.secondaryLabel
         previewImageView.tintColor = selected ? accent : secondary
         nameLabel.textColor = .label
-        let radioConfig = UIImage.SymbolConfiguration(pointSize: UX.indicatorSymbolSize, weight: .regular)
-        selectionIndicatorView.image = UIImage(
-            named: selected ? "reynard.checkmark.circle.fill" : "reynard.circle", in: .main,
-            with: radioConfig
+        selectionIndicatorView.image = UIImage.reynardSymbol(
+            named: selected ? "reynard.checkmark.circle.fill" : "reynard.circle",
+            pointSize: UX.indicatorSymbolSize,
+            weight: .regular
         )
         selectionIndicatorView.tintColor = selected ? accent : secondary
     }
@@ -64,8 +64,7 @@ final class AddressBarPositionOptionControl: UIControl {
     private func configurePreview(symbolName: String) {
         previewImageView.translatesAutoresizingMaskIntoConstraints = false
         previewImageView.contentMode = .scaleAspectFit
-        let symbolConfiguration = UIImage.SymbolConfiguration(pointSize: UX.previewSymbolSize, weight: .ultraLight)
-        previewImageView.image = UIImage(named: symbolName)?.applyingSymbolConfiguration(symbolConfiguration)
+        previewImageView.image = UIImage.reynardSymbol(named: symbolName, pointSize: UX.previewSymbolSize, weight: .ultraLight)
     }
     
     private func configureNameLabel(title: String) {

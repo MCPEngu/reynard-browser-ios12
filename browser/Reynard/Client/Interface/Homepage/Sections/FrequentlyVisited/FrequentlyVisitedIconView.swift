@@ -17,7 +17,7 @@ final class FrequentlyVisitedIconView: UIView {
         view.translatesAutoresizingMaskIntoConstraints = false
         view.contentMode = .scaleAspectFit
         view.tintColor = .secondaryLabel
-        view.layer.cornerCurve = .continuous
+        view.layer.reynardSetContinuousCornerCurve()
         view.layer.cornerRadius = UX.iconCornerRadius
         view.clipsToBounds = true
         return view

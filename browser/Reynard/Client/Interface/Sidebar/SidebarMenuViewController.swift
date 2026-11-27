@@ -5,7 +5,7 @@
 //  Created by Minh Ton on 11/6/26.
 //
 
-final class SidebarMenuViewController: UIViewController, UICollectionViewDelegateFlowLayout, UINavigationControllerDelegate {
+final class SidebarMenuViewController: UIViewController, UICollectionViewDataSource, UICollectionViewDelegateFlowLayout, UINavigationControllerDelegate {
     private enum UX {
         static let topContentInset: CGFloat = 32
         static let legacyItemHeight: CGFloat = 48
@@ -16,7 +16,13 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDelegat
     private let cellReuseIdentifier = "SidebarActionCell"
     private let childSidebarButtonTag = 9101
     private(set) var shownSection: LibrarySection?
-    private var dataSource: UICollectionViewDiffableDataSource<String, LibrarySection>!
+    private var diffableDataSourceStorage: AnyObject?
+
+    @available(iOS 14.0, *)
+    private var dataSource: UICollectionViewDiffableDataSource<String, LibrarySection>? {
+        get { diffableDataSourceStorage as? UICollectionViewDiffableDataSource<String, LibrarySection> }
+        set { diffableDataSourceStorage = newValue }
+    }
     
     private lazy var sidebarButton: UIButton = {
         let button = ToolbarButton(buttonType: .sidebar, target: self, action: #selector(collapseFromRoot))
@@ -91,10 +97,33 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDelegat
         refreshSidebarButton(for: viewController)
     }
     
-    // MARK: - UICollectionViewDelegate
+    // MARK: - UICollectionViewDataSource & UICollectionViewDelegate
+
+    func numberOfSections(in collectionView: UICollectionView) -> Int {
+        return 1
+    }
+
+    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+        return LibrarySection.allCases.count
+    }
+
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: cellReuseIdentifier, for: indexPath)
+        if let sidebarCell = cell as? SidebarActionCell, indexPath.item < LibrarySection.allCases.count {
+            let item = LibrarySection.allCases[indexPath.item]
+            sidebarCell.configure(title: item.title, symbolName: item.symbolName)
+        }
+        return cell
+    }
     
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        guard let section = dataSource.itemIdentifier(for: indexPath) else {
+        let section: LibrarySection?
+        if #available(iOS 14.0, *), let dataSource {
+            section = dataSource.itemIdentifier(for: indexPath)
+        } else {
+            section = indexPath.item < LibrarySection.allCases.count ? LibrarySection.allCases[indexPath.item] : nil
+        }
+        guard let section else {
             return
         }
         
@@ -119,7 +148,14 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDelegat
         loadViewIfNeeded()
         shownSection = section
         
-        let indexPath = dataSource.indexPath(for: section)
+        let indexPath: IndexPath?
+        if #available(iOS 14.0, *), let dataSource {
+            indexPath = dataSource.indexPath(for: section)
+        } else if let idx = LibrarySection.allCases.firstIndex(of: section) {
+            indexPath = IndexPath(item: idx, section: 0)
+        } else {
+            indexPath = nil
+        }
         if let indexPath {
             collectionView.selectItem(at: indexPath, animated: false, scrollPosition: [])
         }
@@ -287,19 +323,17 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDelegat
             return
         }
         
-        dataSource = UICollectionViewDiffableDataSource<String, LibrarySection>(collectionView: collectionView) { collectionView, indexPath, item in
-            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: self.cellReuseIdentifier, for: indexPath)
-            if let sidebarCell = cell as? SidebarActionCell {
-                sidebarCell.configure(title: item.title, symbolName: item.symbolName)
-            }
-            return cell
-        }
+        collectionView.dataSource = self
     }
     
     private func applySnapshot() {
-        var snapshot = NSDiffableDataSourceSnapshot<String, LibrarySection>()
-        snapshot.appendSections([mainSection])
-        snapshot.appendItems(LibrarySection.allCases, toSection: mainSection)
-        dataSource.apply(snapshot, animatingDifferences: false)
+        if #available(iOS 14.0, *), let dataSource {
+            var snapshot = NSDiffableDataSourceSnapshot<String, LibrarySection>()
+            snapshot.appendSections([mainSection])
+            snapshot.appendItems(LibrarySection.allCases, toSection: mainSection)
+            dataSource.apply(snapshot, animatingDifferences: false)
+        } else {
+            collectionView.reloadData()
+        }
     }
 }

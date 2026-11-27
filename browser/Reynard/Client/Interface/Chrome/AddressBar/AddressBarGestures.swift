@@ -252,7 +252,7 @@ final class AddressBarGestures: NSObject {
             traitCollection.userInterfaceStyle == .dark ? .tertiarySystemBackground : .systemBackground
         }
         container.layer.cornerRadius = UX.addressBarPreviewCornerRadius
-        container.layer.cornerCurve = .continuous
+        container.layer.reynardSetContinuousCornerCurve()
         container.layer.borderWidth = UX.addressBarPreviewBorderWidth
         container.layer.borderColor = UIColor.separator.withAlphaComponent(0.2).cgColor
         container.layer.shadowColor = UIColor.black.cgColor

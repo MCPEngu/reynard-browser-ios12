@@ -562,6 +562,7 @@ final class HistoryViewController: UIViewController, UITableViewDataSource, UITa
         return configuration
     }
     
+    @available(iOS 13.0, *)
     func tableView(
         _ tableView: UITableView,
         contextMenuConfigurationForRowAt indexPath: IndexPath,

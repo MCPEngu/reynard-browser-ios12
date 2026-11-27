@@ -57,7 +57,7 @@ final class AddonPermissionPromptViewController: UITableViewController {
         button.backgroundColor = view.tintColor
         button.tintColor = .white
         button.layer.cornerRadius = UX.actionButtonCornerRadius
-        button.layer.cornerCurve = .continuous
+        button.layer.reynardSetContinuousCornerCurve()
         button.titleLabel?.font = .preferredFont(forTextStyle: .headline)
         button.setTitle(prompt.kind == .install ? NSLocalizedString("Add", comment: "") : NSLocalizedString("Allow", comment: ""), for: .normal)
         button.addTarget(self, action: #selector(confirmPrompt), for: .touchUpInside)

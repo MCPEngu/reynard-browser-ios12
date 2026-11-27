@@ -9,11 +9,16 @@ import UIKit
 
 extension UIApplication {
     func topViewController() -> UIViewController? {
-        let keyWindow = connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .filter { $0.activationState == .foregroundActive }
-            .flatMap(\.windows)
-            .first(where: \.isKeyWindow)
+        let keyWindow: UIWindow?
+        if #available(iOS 13.0, *) {
+            keyWindow = connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .filter { $0.activationState == .foregroundActive }
+                .flatMap(\.windows)
+                .first(where: \.isKeyWindow)
+        } else {
+            keyWindow = self.keyWindow ?? windows.first(where: \.isKeyWindow) ?? windows.first
+        }
         
         return topViewController(in: keyWindow)
     }

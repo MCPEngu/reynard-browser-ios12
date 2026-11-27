@@ -3,7 +3,7 @@ new file mode 100644
 index 000000000000..a639a49638c7
 --- /dev/null
 +++ b/widget/uikit/GeckoEditableSupport.mm
-@@ -0,0 +1,4339 @@
+@@ -0,0 +1,4364 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -183,6 +183,9 @@ index 000000000000..a639a49638c7
 +- (id<GeckoTextEditMenuAssistant>)_editMenuAssistant API_AVAILABLE(ios(16.0));
 +@end
 +
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wunguarded-availability-new"
++
 +@interface ChildView (Shared) <UITextInput,
 +                               UITextInputTokenizer,
 +                               UITextInteractionDelegate,
@@ -243,6 +246,8 @@ index 000000000000..a639a49638c7
 +- (void)performEditingCommand:(Command)aCommand;
 +- (void)_transpose;
 +@end
++
++#pragma clang diagnostic pop
 +
 +@interface ChildView (TextDrag)
 +- (void)setupTextDragInteractions;
@@ -1061,10 +1066,11 @@ index 000000000000..a639a49638c7
 +    }
 +
 +    CGFloat red, green, blue, alpha;
-+    if ([[value resolvedColorWithTraitCollection:aTraits] getRed:&red
-+                                                           green:&green
-+                                                            blue:&blue
-+                                                           alpha:&alpha]) {
++    UIColor* resolvedValue = value;
++    if (@available(iOS 13.0, *)) {
++      resolvedValue = [value resolvedColorWithTraitCollection:aTraits];
++    }
++    if ([resolvedValue getRed:&red green:&green blue:&blue alpha:&alpha]) {
 +      auto component = [](CGFloat aValue) {
 +        return uint8_t(std::clamp(aValue, CGFloat(0), CGFloat(1)) * 255);
 +      };
@@ -1650,15 +1656,17 @@ index 000000000000..a639a49638c7
 +  MOZ_RELEASE_ASSERT(traitsClass);
 +  mEditable.mTextInputTraits = [[traitsClass alloc] init];
 +
-+  mEditable.mEditableTextInteraction = [[UITextInteraction
-+      textInteractionForMode:UITextInteractionModeEditable] retain];
-+  mEditable.mEditableTextInteraction.textInput = self;
-+  mEditable.mEditableTextInteraction.delegate = self;
++  if (@available(iOS 13.0, *)) {
++    mEditable.mEditableTextInteraction = [[UITextInteraction
++        textInteractionForMode:UITextInteractionModeEditable] retain];
++    mEditable.mEditableTextInteraction.textInput = self;
++    mEditable.mEditableTextInteraction.delegate = self;
 +
-+  mEditable.mReadOnlyTextInteraction = [[UITextInteraction
-+      textInteractionForMode:UITextInteractionModeNonEditable] retain];
-+  mEditable.mReadOnlyTextInteraction.textInput = self;
-+  mEditable.mReadOnlyTextInteraction.delegate = self;
++    mEditable.mReadOnlyTextInteraction = [[UITextInteraction
++        textInteractionForMode:UITextInteractionModeNonEditable] retain];
++    mEditable.mReadOnlyTextInteraction.textInput = self;
++    mEditable.mReadOnlyTextInteraction.delegate = self;
++  }
 +
 +  [self setupTextDragInteractions];
 +  [self updateTextInteractions];
@@ -1686,14 +1694,16 @@ index 000000000000..a639a49638c7
 +  [NSObject cancelPreviousPerformRequestsWithTarget:self];
 +  [mEditable.mTextInteractionAssistantDelegate detach];
 +
-+  for (UITextInteraction* interaction : {mEditable.mEditableTextInteraction,
-+                                         mEditable.mReadOnlyTextInteraction}) {
-+    interaction.delegate = nil;
-+    interaction.textInput = nil;
-+    if (interaction.view == self) {
-+      [self removeInteraction:interaction];
++  if (@available(iOS 13.0, *)) {
++    for (UITextInteraction* interaction : {mEditable.mEditableTextInteraction,
++                                           mEditable.mReadOnlyTextInteraction}) {
++      interaction.delegate = nil;
++      interaction.textInput = nil;
++      if (interaction.view == self) {
++        [self removeInteraction:interaction];
++      }
++      [interaction release];
 +    }
-+    [interaction release];
 +  }
 +
 +  [mEditable.mTextInteractionAssistantDelegate release];
@@ -1804,7 +1814,8 @@ index 000000000000..a639a49638c7
 +
 +// MARK: - Text Interactions
 +
-+- (UIEditingInteractionConfiguration)editingInteractionConfiguration {
++- (UIEditingInteractionConfiguration)editingInteractionConfiguration
++    API_AVAILABLE(ios(13.0)) {
 +  return [self isEditable] ? UIEditingInteractionConfigurationDefault
 +                           : UIEditingInteractionConfigurationNone;
 +}
@@ -1814,48 +1825,51 @@ index 000000000000..a639a49638c7
 +    mEditable.mTextDragInteraction.enabled = [self isEditable];
 +  }
 +
-+  UITextInteraction* interaction = [self isEditable]
-+                                       ? mEditable.mEditableTextInteraction
-+                                       : mEditable.mReadOnlyTextInteraction;
-+  if (!interaction) {
-+    return;
-+  }
-+
-+  BOOL selectable = [self isTextSelectable];
-+  for (UITextInteraction* attached : {mEditable.mEditableTextInteraction,
-+                                      mEditable.mReadOnlyTextInteraction}) {
-+    if (attached.view != self) {
-+      continue;
++  if (@available(iOS 13.0, *)) {
++    UITextInteraction* interaction = [self isEditable]
++                                         ? mEditable.mEditableTextInteraction
++                                         : mEditable.mReadOnlyTextInteraction;
++    if (!interaction) {
++      return;
 +    }
 +
-+    if (attached == interaction && selectable) {
-+      continue;
++    BOOL selectable = [self isTextSelectable];
++    for (UITextInteraction* attached : {mEditable.mEditableTextInteraction,
++                                        mEditable.mReadOnlyTextInteraction}) {
++      if (attached.view != self) {
++        continue;
++      }
++
++      if (attached == interaction && selectable) {
++        continue;
++      }
++
++      [self cancelAutoscroll];
++      [[self selectionCommandController] hideSelectionCommands];
++      [[self interactionAssistant] deactivateSelection];
++      mEditable.mSelectionActivated = NO;
++      [mEditable.mTextInteractionAssistantDelegate detach];
++      [self removeInteraction:attached];
++      [mEditable.mTextInteractionAssistantDelegate release];
++      mEditable.mTextInteractionAssistantDelegate = nil;
 +    }
 +
-+    [self cancelAutoscroll];
-+    [[self selectionCommandController] hideSelectionCommands];
-+    [[self interactionAssistant] deactivateSelection];
-+    mEditable.mSelectionActivated = NO;
-+    [mEditable.mTextInteractionAssistantDelegate detach];
-+    [self removeInteraction:attached];
-+    [mEditable.mTextInteractionAssistantDelegate release];
-+    mEditable.mTextInteractionAssistantDelegate = nil;
-+  }
++    if (!selectable) {
++      return;
++    }
 +
-+  if (!selectable) {
-+    return;
-+  }
++    if (interaction.view != self) {
++      [self addInteraction:interaction];
++      mEditable.mTextInteractionAssistantDelegate =
++          [[GeckoTextInteractionAssistantDelegate alloc]
++              initWithAssistant:[self interactionAssistant]];
++    }
 +
-+  if (interaction.view != self) {
-+    [self addInteraction:interaction];
-+    mEditable.mTextInteractionAssistantDelegate =
-+        [[GeckoTextInteractionAssistantDelegate alloc]
-+            initWithAssistant:[self interactionAssistant]];
-+  }
-+
-+  for (UIGestureRecognizer* gesture in interaction
-+           .gesturesForFailureRequirements) {
-+    gesture.allowedTouchTypes = @[ @(UITouchTypeDirect), @(UITouchTypePencil) ];
++    for (UIGestureRecognizer* gesture in interaction
++             .gesturesForFailureRequirements) {
++      gesture.allowedTouchTypes =
++          @[ @(UITouchTypeDirect), @(UITouchTypePencil) ];
++    }
 +  }
 +
 +  [self updateSelectionActivation];
@@ -2085,7 +2099,7 @@ index 000000000000..a639a49638c7
 +}
 +
 +- (BOOL)interactionShouldBegin:(UITextInteraction*)aInteraction
-+                       atPoint:(CGPoint)aPoint {
++                       atPoint:(CGPoint)aPoint API_AVAILABLE(ios(13.0)) {
 +  RefPtr<widget::TextInputHandler> handler = [self textHandler];
 +  if (!handler) {
 +    return NO;
@@ -2110,7 +2124,8 @@ index 000000000000..a639a49638c7
 +  return YES;
 +}
 +
-+- (void)interactionWillBegin:(UITextInteraction*)aInteraction {
++- (void)interactionWillBegin:(UITextInteraction*)aInteraction
++    API_AVAILABLE(ios(13.0)) {
 +  mEditable.mPendingCaretMenu = NO;
 +
 +  if ([self isEditable] && mGeckoChild->IsSoftwareKeyboardSuppressed() &&
@@ -2127,7 +2142,8 @@ index 000000000000..a639a49638c7
 +  [self becomeFirstResponder];
 +}
 +
-+- (void)interactionDidEnd:(UITextInteraction*)aInteraction {
++- (void)interactionDidEnd:(UITextInteraction*)aInteraction
++    API_AVAILABLE(ios(13.0)) {
 +  [self cancelAutoscroll];
 +  [self refreshSelectionUI];
 +
@@ -3731,8 +3747,13 @@ index 000000000000..a639a49638c7
 +      item(@"Underline", @selector(toggleUnderline:))
 +    ];
 +
-+    [menu showMenuFromView:self
-+                      rect:[self firstRectForRange:self.selectedTextRange]];
++    CGRect targetRect = [self firstRectForRange:self.selectedTextRange];
++    if (@available(iOS 13.0, *)) {
++      [menu showMenuFromView:self rect:targetRect];
++    } else {
++      [menu setTargetRect:targetRect inView:self];
++      [menu setMenuVisible:YES animated:YES];
++    }
 +  }
 +}
 +
@@ -3770,7 +3791,11 @@ index 000000000000..a639a49638c7
 +    return;
 +  } else {
 +    if (mEditable.mShowingTextStyleOptions && ![self hasSelection]) {
-+      [UIMenuController.sharedMenuController hideMenuFromView:self];
++      if (@available(iOS 13.0, *)) {
++        [UIMenuController.sharedMenuController hideMenuFromView:self];
++      } else {
++        [UIMenuController.sharedMenuController setMenuVisible:NO animated:YES];
++      }
 +    }
 +  }
 +}

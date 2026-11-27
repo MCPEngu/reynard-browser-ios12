@@ -37,7 +37,13 @@ final class DownloadsViewController: UIViewController, UITableViewDataSource, UI
         iconName: "reynard.ellipsis",
         action: #selector(didTapDownloadsMenu)
     )
-    private var legacyDownloadsMenuDelegate: LibraryLegacyMenuDelegate?
+    private var legacyDownloadsMenuDelegateStorage: AnyObject?
+
+    @available(iOS 13.0, *)
+    private var legacyDownloadsMenuDelegate: LibraryLegacyMenuDelegate? {
+        get { legacyDownloadsMenuDelegateStorage as? LibraryLegacyMenuDelegate }
+        set { legacyDownloadsMenuDelegateStorage = newValue }
+    }
     private lazy var downloadsMenuItem: UIBarButtonItem = {
         let item = UIBarButtonItem(
             image: UIImage(named: "reynard.ellipsis"),
@@ -262,9 +268,20 @@ final class DownloadsViewController: UIViewController, UITableViewDataSource, UI
             if #unavailable(iOS 14.0) {
                 LibrarySharedUtils.presentLegacyContextMenu(from: downloadsMenuButton)
             }
+        } else {
+            let items = [
+                LegacyActionSheetItem(title: NSLocalizedString("Open in Files", comment: "")) { [weak self] in
+                    self?.openDownloadsFolder()
+                },
+                LegacyActionSheetItem(title: NSLocalizedString("Clear Downloads", comment: "")) { [weak self] in
+                    self?.showClearDownloads()
+                },
+            ]
+            presentLegacyActionSheet(items: items, sourceView: downloadsMenuButton)
         }
     }
     
+    @available(iOS 13.0, *)
     fileprivate func makeDownloadsMenu() -> UIMenu {
         UIMenu(title: "", children: [
             UIAction(title: NSLocalizedString("Open in Files", comment: ""), image: UIImage(named: "reynard.folder")) { [weak self] _ in

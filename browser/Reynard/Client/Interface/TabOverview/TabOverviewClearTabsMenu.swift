@@ -36,6 +36,7 @@ enum TabOverviewClearTabsMenu {
         }
     }
     
+    @available(iOS 13.0, *)
     static func make(
         tabCount: Int,
         onClearTabs: @escaping () -> Void,
@@ -59,5 +60,27 @@ enum TabOverviewClearTabsMenu {
             },
             closeOldTabsMenu,
         ])
+    }
+
+    static func presentLegacy(
+        from sourceView: UIView,
+        tabCount: Int,
+        onClearTabs: @escaping () -> Void,
+        onClearTabsOlderThan: @escaping (Age) -> Void
+    ) {
+        guard let presenter = UIApplication.shared.topViewController() else { return }
+        var items: [LegacyActionSheetItem] = [
+            LegacyActionSheetItem(
+                title: String.localizedStringWithFormat(NSLocalizedString("Close %d Tabs", comment: "Tab count"), tabCount),
+                style: .destructive,
+                handler: onClearTabs
+            )
+        ]
+        for age in Age.allCases {
+            items.append(LegacyActionSheetItem(title: age.title) {
+                onClearTabsOlderThan(age)
+            })
+        }
+        presenter.presentLegacyActionSheet(items: items, sourceView: sourceView)
     }
 }

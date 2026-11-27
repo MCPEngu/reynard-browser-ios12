@@ -42,7 +42,13 @@ final class FavoritesSectionViewController: UIViewController {
     private var lastLaidOutWidth: CGFloat = -1
     private var collectionMaskLayer: CALayer?
     private var reorderState: ReorderState = .idle
-    private var contextMenuInteraction: UIContextMenuInteraction?
+    private var contextMenuInteractionStorage: AnyObject?
+
+    @available(iOS 13.0, *)
+    private var contextMenuInteraction: UIContextMenuInteraction? {
+        get { contextMenuInteractionStorage as? UIContextMenuInteraction }
+        set { contextMenuInteractionStorage = newValue }
+    }
     
     private let headerView: UIView = {
         let view = UIView()
@@ -433,6 +439,7 @@ final class FavoritesSectionViewController: UIViewController {
         _ = bookmarkStore.removeFolder(guid: folder.guid)
     }
     
+    @available(iOS 13.0, *)
     func removeFavoriteContextMenuInteraction(_ interaction: UIContextMenuInteraction) {
         guard contextMenuInteraction === interaction else {
             return
@@ -555,6 +562,9 @@ final class FavoritesSectionViewController: UIViewController {
     }
     
     private func presentFavoriteContextMenu(for cell: UICollectionViewCell) {
+        guard #available(iOS 13.0, *) else {
+            return
+        }
         if let contextMenuInteraction {
             contextMenuInteraction.view?.removeInteraction(contextMenuInteraction)
             self.contextMenuInteraction = nil

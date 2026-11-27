@@ -247,7 +247,7 @@ final class WebContentErrorView: UIView, UITextViewDelegate {
         }
         messageView.attributedText = attributedText
         symbolView.image = content.symbol.flatMap {
-            UIImage(named: $0, in: .main, with: UIImage.SymbolConfiguration(pointSize: UX.symbolSize))
+            UIImage.reynardSymbol(named: $0, pointSize: UX.symbolSize, weight: .regular)
         }
         symbolView.isHidden = content.symbol == nil
         

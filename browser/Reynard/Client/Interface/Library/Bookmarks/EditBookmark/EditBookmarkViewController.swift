@@ -46,7 +46,7 @@ final class EditBookmarkViewController: UIViewController, UITableViewDataSource,
         imageView.tintColor = .secondaryLabel
         imageView.backgroundColor = .secondarySystemGroupedBackground
         imageView.layer.cornerRadius = UX.faviconCornerRadius
-        imageView.layer.cornerCurve = .continuous
+        imageView.layer.reynardSetContinuousCornerCurve()
         imageView.clipsToBounds = true
         return imageView
     }()
@@ -57,7 +57,7 @@ final class EditBookmarkViewController: UIViewController, UITableViewDataSource,
         imageView.tintColor = .secondaryLabel
         imageView.backgroundColor = .secondarySystemGroupedBackground
         imageView.layer.cornerRadius = UX.faviconCornerRadius
-        imageView.layer.cornerCurve = .continuous
+        imageView.layer.reynardSetContinuousCornerCurve()
         imageView.clipsToBounds = true
         return imageView
     }()

@@ -18,10 +18,29 @@ final class AddressBarButton: UIButton {
     
     private var isMenuVisible = false
     
-    private var pendingMenuAfterDismissal: UIMenu?
+    private var pendingMenuAfterDismissalStorage: AnyObject?
     private var pendingMenuDismissalHandlers: [() -> Void] = []
-    private var legacyMenuDelegate: LegacyContextMenuDelegate?
-    private var menuProvider: (() -> UIMenu?)?
+    private var legacyMenuDelegateStorage: AnyObject?
+    private var menuProviderStorage: Any?
+    var legacyActionSheetHandler: ((UIView) -> Void)?
+
+    @available(iOS 13.0, *)
+    private var pendingMenuAfterDismissal: UIMenu? {
+        get { pendingMenuAfterDismissalStorage as? UIMenu }
+        set { pendingMenuAfterDismissalStorage = newValue }
+    }
+
+    @available(iOS 13.0, *)
+    private var legacyMenuDelegate: LegacyContextMenuDelegate? {
+        get { legacyMenuDelegateStorage as? LegacyContextMenuDelegate }
+        set { legacyMenuDelegateStorage = newValue }
+    }
+
+    @available(iOS 13.0, *)
+    private var menuProvider: (() -> UIMenu?)? {
+        get { menuProviderStorage as? () -> UIMenu? }
+        set { menuProviderStorage = newValue }
+    }
     
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -40,10 +59,7 @@ final class AddressBarButton: UIButton {
         contentHorizontalAlignment = .fill
         contentVerticalAlignment = .fill
         contentEdgeInsets = .zero
-        setPreferredSymbolConfiguration(
-            UIImage.SymbolConfiguration(pointSize: UX.addressBarButtonSymbolPointSize, weight: .regular),
-            forImageIn: .normal
-        )
+        reynardSetPreferredSymbolConfiguration(pointSize: UX.addressBarButtonSymbolPointSize, weight: .regular)
         if #available(iOS 13.4, *) {
             pointerStyleProvider = { button, _, _ in
                 let diameter = UX.addressBarButtonPointerHighlightDiameter
@@ -59,14 +75,23 @@ final class AddressBarButton: UIButton {
                 )
             }
         }
-        if #unavailable(iOS 14.0) {
-            let delegate = LegacyContextMenuDelegate(owner: self)
-            addInteraction(UIContextMenuInteraction(delegate: delegate))
-            legacyMenuDelegate = delegate
-            addTarget(self, action: #selector(handleLegacyPrimaryTap), for: .touchUpInside)
+        if #available(iOS 13.0, *) {
+            if #unavailable(iOS 14.0) {
+                let delegate = LegacyContextMenuDelegate(owner: self)
+                addInteraction(UIContextMenuInteraction(delegate: delegate))
+                legacyMenuDelegate = delegate
+                addTarget(self, action: #selector(handleLegacyPrimaryTap), for: .touchUpInside)
+            }
+        } else {
+            addTarget(self, action: #selector(handleIOS12PrimaryTap), for: .touchUpInside)
         }
     }
+
+    @objc private func handleIOS12PrimaryTap() {
+        legacyActionSheetHandler?(self)
+    }
     
+    @available(iOS 13.0, *)
     @objc private func handleLegacyPrimaryTap() {
         guard let interaction = interactions.compactMap({ $0 as? UIContextMenuInteraction }).first else {
             return
@@ -81,6 +106,7 @@ final class AddressBarButton: UIButton {
     
     // MARK: - Menu Updates
     
+    @available(iOS 13.0, *)
     func setMenuPreservingPresentation(_ menu: UIMenu?) {
         legacyMenuDelegate?.menu = menu
         if #available(iOS 14.0, *) {
@@ -95,6 +121,7 @@ final class AddressBarButton: UIButton {
         }
     }
     
+    @available(iOS 13.0, *)
     func setMenuProvider(_ provider: @escaping () -> UIMenu?) {
         menuProvider = provider
         legacyMenuDelegate?.menuProvider = provider
@@ -170,6 +197,7 @@ final class AddressBarButton: UIButton {
         isMenuVisible = true
     }
     
+    @available(iOS 13.0, *)
     fileprivate func legacyContextMenuWillEnd(animator: UIContextMenuInteractionAnimating?) {
         isMenuVisible = false
         let finalizeDismissal = { [weak self] in
@@ -208,6 +236,7 @@ final class AddressBarButton: UIButton {
 
 // MARK: - iOS 13 Context Menu Support
 
+@available(iOS 13.0, *)
 private final class LegacyContextMenuDelegate: NSObject, UIContextMenuInteractionDelegate {
     weak var owner: AddressBarButton?
     var menu: UIMenu?
