@@ -36,35 +36,59 @@ jobs:
         with:
           xcode-version: '26.6'
 
-      - name: Install build dependencies
+      - name: Resolve idevice submodule revision
+        id: idevice_rev
+        run: echo "sha=$(git ls-tree HEAD support/idevice | awk '{print $3}')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Gecko dist cache
+        id: gecko_dist_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/gecko-dist-cache
+          key: gecko-dist-nojemalloc-ios12-v1-${{ hashFiles('engine/release.txt', 'patches/**', 'tools/development/build-gecko.sh') }}
+
+      - name: Restore idevice static library cache
+        id: idevice_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: browser/Reynard/JIT/RPPairing/libidevice_ffi.a
+          key: idevice-ffi-ios12-v1-${{ hashFiles('tools/development/build-idevice.sh') }}-${{ steps.idevice_rev.outputs.sha }}
+
+      - name: Install Gecko build dependencies
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true'
         run: |
           brew install python@3.12 lld cbindgen llvm
           echo "$(brew --prefix python@3.12)/libexec/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
 
-      - name: Initialize submodules
+      - name: Initialize Gecko submodule
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true'
         run: |
           git submodule sync --recursive
-          git submodule update --init --recursive support/idevice
           git submodule update --init --depth 1 engine/firefox
 
       - name: Update Gecko source
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true'
         run: ./tools/development/update-gecko.sh
 
       - name: Apply Gecko patches
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true'
         run: ./tools/development/apply-patches.sh
 
       - name: Install Rust toolchain
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true' || steps.idevice_cache.outputs.cache-hit != 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
 
       - name: Hash Rust toolchain for cache
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true' || steps.idevice_cache.outputs.cache-hit != 'true'
         id: rust_toolchain
         run: echo "hash=$(rustc -Vv | shasum -a 256 | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
       - name: Restore Gecko dependency cache
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -75,20 +99,12 @@ jobs:
           restore-keys: |
             buildcache-gecko-deps-nojemalloc-${{ steps.rust_toolchain.outputs.hash }}-
 
-      - name: Restore idevice build cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            support/idevice/target
-            browser/Reynard/JIT/RPPairing/libidevice_ffi.a
-          key: buildcache-idevice-${{ steps.rust_toolchain.outputs.hash }}-${{ hashFiles('support/idevice/Cargo.lock', 'support/idevice/Cargo.toml', 'tools/development/build-idevice.sh') }}
-          restore-keys: |
-            buildcache-idevice-${{ steps.rust_toolchain.outputs.hash }}-
-
       - name: Set up sccache
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true'
         uses: mozilla-actions/sccache-action@v0.0.11
 
       - name: Build Gecko
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true'
         env:
           CC: clang
           CXX: clang++
@@ -96,8 +112,98 @@ jobs:
           MOZ_NOSPAM: "1"
         run: ./tools/development/build-gecko.sh --disable-jemalloc --use-sccache --auto-clobber
 
+      - name: Stage Gecko dist cache
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true'
+        run: |
+          python3 - <<'PY'
+          import os, shutil
+
+          cache_root = os.path.join(os.environ["RUNNER_TEMP"], "gecko-dist-cache")
+          shutil.rmtree(cache_root, ignore_errors=True)
+
+          def copy_deref(src_root, dst_root, exclude_prefixes=()):
+              visited = set()
+              for cur, dirs, files in os.walk(src_root, followlinks=True):
+                  st = os.stat(cur)
+                  key = (st.st_dev, st.st_ino)
+                  if key in visited:
+                      dirs[:] = []
+                      continue
+                  visited.add(key)
+
+                  rel = os.path.relpath(cur, src_root)
+                  out_dir = dst_root if rel == "." else os.path.join(dst_root, rel)
+                  os.makedirs(out_dir, exist_ok=True)
+
+                  kept_dirs = []
+                  for d in dirs:
+                      if any(d.startswith(p) for p in exclude_prefixes):
+                          continue
+                      dp = os.path.join(cur, d)
+                      if os.path.exists(dp):
+                          kept_dirs.append(d)
+                  dirs[:] = kept_dirs
+
+                  for f in files:
+                      if any(f.startswith(p) for p in exclude_prefixes) or f.endswith("_unittest"):
+                          continue
+                      sp = os.path.join(cur, f)
+                      if os.path.exists(sp):
+                          shutil.copy2(sp, os.path.join(out_dir, f))
+
+          copy_deref(
+              "engine/firefox/obj-aarch64-apple-ios/dist/bin",
+              os.path.join(cache_root, "dist", "bin"),
+              exclude_prefixes=("Test", "test_"),
+          )
+          copy_deref(
+              "engine/firefox/obj-aarch64-apple-ios/dist/include",
+              os.path.join(cache_root, "dist", "include"),
+          )
+          copy_deref(
+              "engine/firefox/toolkit/mozapps/extensions/default-theme",
+              os.path.join(cache_root, "default-theme"),
+          )
+
+          assert os.path.exists(os.path.join(cache_root, "dist", "bin", "XUL"))
+          assert os.path.isdir(os.path.join(cache_root, "dist", "include", "GeckoView"))
+          assert os.path.isdir(os.path.join(cache_root, "default-theme"))
+          PY
+          du -sh "${{ runner.temp }}/gecko-dist-cache"
+
+      - name: Save Gecko dist cache
+        if: steps.gecko_dist_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/gecko-dist-cache
+          key: ${{ steps.gecko_dist_cache.outputs.cache-primary-key }}
+
+      - name: Restore Gecko dist from cache
+        if: steps.gecko_dist_cache.outputs.cache-hit == 'true'
+        run: |
+          mkdir -p engine/firefox/obj-aarch64-apple-ios engine/firefox/toolkit/mozapps/extensions
+          ln -sfn "${{ runner.temp }}/gecko-dist-cache/dist" engine/firefox/obj-aarch64-apple-ios/dist
+          ln -sfn "${{ runner.temp }}/gecko-dist-cache/default-theme" engine/firefox/toolkit/mozapps/extensions/default-theme
+          test -f engine/firefox/obj-aarch64-apple-ios/dist/bin/XUL
+          test -d engine/firefox/obj-aarch64-apple-ios/dist/include/GeckoView
+          test -d engine/firefox/toolkit/mozapps/extensions/default-theme
+
+      - name: Initialize idevice submodule
+        if: steps.idevice_cache.outputs.cache-hit != 'true'
+        run: |
+          git submodule sync --recursive
+          git submodule update --init --recursive support/idevice
+
       - name: Build idevice support library
+        if: steps.idevice_cache.outputs.cache-hit != 'true'
         run: ./tools/development/build-idevice.sh
+
+      - name: Save idevice static library cache
+        if: steps.idevice_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: browser/Reynard/JIT/RPPairing/libidevice_ffi.a
+          key: ${{ steps.idevice_cache.outputs.cache-primary-key }}
 
       - name: Install packaging dependencies
         run: brew install ldid dpkg
