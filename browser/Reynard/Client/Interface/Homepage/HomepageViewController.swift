@@ -38,7 +38,8 @@ final class HomepageViewController: UINavigationController {
             bookmarkStore: bookmarkStore,
             isPrivateBrowsing: isPrivateBrowsing
         )
-        super.init(rootViewController: rootViewController)
+        super.init(nibName: nil, bundle: nil)
+        setViewControllers([rootViewController], animated: false)
     }
     
     required init?(coder: NSCoder) {

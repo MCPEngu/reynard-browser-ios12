@@ -12,7 +12,8 @@ final class ContentModalNavigationController: UINavigationController {
     
     init(rootViewController: UIViewController, onDismissed: @escaping () -> Void) {
         self.onDismissed = onDismissed
-        super.init(rootViewController: rootViewController)
+        super.init(nibName: nil, bundle: nil)
+        setViewControllers([rootViewController], animated: false)
     }
     
     required init?(coder aDecoder: NSCoder) {
