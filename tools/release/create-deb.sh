@@ -171,6 +171,8 @@ else
 		fi
 		mv "$TMP_CONCURRENCY" "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
 		chmod 0755 "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
+		# Strip the 0.10.0 Apple Development CMS signature with ad-hoc ldid -S so iOS 12 amfid does not reject it (0xe8008015)
+		ldid -S "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
 		rm -f "$TMP_IPA"
 	fi
 fi

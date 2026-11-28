@@ -12,8 +12,7 @@ import Foundation
     func ping()
 }
 
-@MainActor
-private final class ProcessBootstrap {
+private enum ProcessBootstrap {
     private static var connection: NSXPCConnection?
     
     static func start(
@@ -64,7 +63,7 @@ open class BrowserHelper: NSObject, GeckoProcessExtension, NSExtensionRequestHan
     }
     
     open func beginRequest(with context: NSExtensionContext) {
-        Task { @MainActor in
+        DispatchQueue.main.async {
             do {
                 try ProcessBootstrap.start(context: context, process: self)
             } catch {
