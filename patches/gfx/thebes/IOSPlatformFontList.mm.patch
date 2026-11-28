@@ -2,7 +2,7 @@ diff --git a/gfx/thebes/IOSPlatformFontList.mm b/gfx/thebes/IOSPlatformFontList.
 index b44b28d1d070..de426e34db0f 100644
 --- a/gfx/thebes/IOSPlatformFontList.mm
 +++ b/gfx/thebes/IOSPlatformFontList.mm
-@@ -4,15 +4,94 @@
+@@ -4,15 +4,96 @@
  
  #include "IOSPlatformFontList.h"
  #import <UIKit/UIKit.h>
@@ -12,13 +12,15 @@ index b44b28d1d070..de426e34db0f 100644
 +static const char kNewYorkFontFamilyName[] = "-apple-system-ui-serif";
 +
 +IOSPlatformFontList::IOSPlatformFontList() : CoreTextFontList() {
-+  UIFontDescriptor* descriptor = [[UIFont systemFontOfSize:17.0].fontDescriptor
-+      fontDescriptorWithDesign:UIFontDescriptorSystemDesignSerif];
-+  if (descriptor) {
-+    UIFont* font = [UIFont fontWithDescriptor:descriptor size:17.0];
-+    mNewYorkFontFamily = new CTFontFamily(
-+        nsDependentCString(kNewYorkFontFamilyName), (__bridge CTFontRef)font,
-+        mozilla::gfx::UnscaledFont::DescriptorProvenance::SystemUISerif);
++  if (@available(iOS 13.0, *)) {
++    UIFontDescriptor* descriptor = [[UIFont systemFontOfSize:17.0].fontDescriptor
++        fontDescriptorWithDesign:UIFontDescriptorSystemDesignSerif];
++    if (descriptor) {
++      UIFont* font = [UIFont fontWithDescriptor:descriptor size:17.0];
++      mNewYorkFontFamily = new CTFontFamily(
++          nsDependentCString(kNewYorkFontFamilyName), (__bridge CTFontRef)font,
++          mozilla::gfx::UnscaledFont::DescriptorProvenance::SystemUISerif);
++    }
 +  }
 +}
  
