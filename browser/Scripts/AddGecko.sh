@@ -31,6 +31,12 @@ done
 # copy the rest of the files, excluding the ones we already copied and the test files
 rsync -pvtrlL --delete --exclude "XUL" --exclude "*.dylib" --exclude "Test*" --exclude "test_*" --exclude "*_unittest" "${GECKO_DIST_BIN}/" "${GECKOVIEW_FW_FRAMEWORKS}"
 
+# iOS 12: run GPU/WebRender in-process (the sandboxed NSExtension lacks IOKit GPU access on iOS 12 and 1 GB RAM cannot afford a separate GPU process)
+MOBILE_JS_PATH="${GECKOVIEW_FW_FRAMEWORKS}/defaults/pref/mobile.js"
+if [ -f "${MOBILE_JS_PATH}" ] && ! grep -q 'layers\.gpu-process\.enabled' "${MOBILE_JS_PATH}"; then
+	printf '\npref("layers.gpu-process.enabled", false);\n' >> "${MOBILE_JS_PATH}"
+fi
+
 # default theme missing error fix
 mkdir -p "${GECKOVIEW_FW_FRAMEWORKS}/default-theme"
 cp -RfL "${DEFAULT_THEME_SRC}/" "${GECKOVIEW_FW_FRAMEWORKS}/default-theme/"
