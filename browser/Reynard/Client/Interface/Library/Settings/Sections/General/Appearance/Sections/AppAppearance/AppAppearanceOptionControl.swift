@@ -67,7 +67,7 @@ final class AppAppearanceOptionControl: UIControl {
     
     func animateTap() {
         if #available(iOS 17.0, *) {
-            previewImageView.addSymbolEffect(.bounce)
+            previewImageView.reynardAddDiscreteSymbolEffect(.bounce)
         }
     }
     

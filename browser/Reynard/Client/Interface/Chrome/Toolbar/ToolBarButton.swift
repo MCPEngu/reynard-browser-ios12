@@ -208,7 +208,7 @@ final class ToolbarButton: UIButton {
     
     private func playDownloadBounceAnimation() {
         if #available(iOS 17.0, *) {
-            downloadIconView.addSymbolEffect(.bounce)
+            downloadIconView.reynardAddDiscreteSymbolEffect(.bounce)
         }
     }
 }

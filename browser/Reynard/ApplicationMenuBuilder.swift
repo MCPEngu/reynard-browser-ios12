@@ -12,14 +12,16 @@ enum ApplicationMenuBuilder {
         title: String,
         action: Selector,
         input: String,
-        modifierFlags: UIKeyModifierFlags
+        modifierFlags: UIKeyModifierFlags,
+        propertyList: Any? = nil
     ) -> UIKeyCommand {
         if #available(iOS 13.0, *) {
-            return makeKeyCommand(
+            return UIKeyCommand(
                 title: title,
                 action: action,
                 input: input,
-                modifierFlags: modifierFlags
+                modifierFlags: modifierFlags,
+                propertyList: propertyList
             )
         }
         return UIKeyCommand(

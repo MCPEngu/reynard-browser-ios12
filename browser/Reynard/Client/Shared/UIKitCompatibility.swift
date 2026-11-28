@@ -107,6 +107,13 @@ extension UIButton {
     }
 }
 
+extension UIImageView {
+    @available(iOS 17.0, *)
+    func reynardAddDiscreteSymbolEffect<T: DiscreteSymbolEffect & SymbolEffect>(_ effect: T) {
+        addSymbolEffect(effect)
+    }
+}
+
 struct LegacyActionSheetItem {
     let title: String
     let style: UIAlertAction.Style

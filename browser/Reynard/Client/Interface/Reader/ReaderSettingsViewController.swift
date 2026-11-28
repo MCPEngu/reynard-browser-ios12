@@ -261,7 +261,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         if #available(iOS 14.0, *) {
             fontButton.showsMenuAsPrimaryAction = true
         } else {
-            fontButton.addTarget(self, action: #selector(presentLegacyFontMenu), for: .touchUpInside)
+            fontButton.addTarget(self, action: #selector(showLegacyFontMenu), for: .touchUpInside)
         }
     }
     
@@ -587,7 +587,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         let reachedMaximum = brightnessSlider.value >= 1 - UX.brightnessThreshold
         let endpoint = reachedMinimum ? -1 : (reachedMaximum ? 1 : 0)
         if #available(iOS 17.0, *), endpoint != 0, endpoint != lastBrightnessEndpoint, !UIAccessibility.isReduceMotionEnabled {
-            (endpoint < 0 ? minimumSun : maximumSun).addSymbolEffect(.bounce)
+            (endpoint < 0 ? minimumSun : maximumSun).reynardAddDiscreteSymbolEffect(.bounce)
         }
         lastBrightnessEndpoint = endpoint
     }
