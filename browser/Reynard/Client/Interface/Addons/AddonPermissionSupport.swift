@@ -206,7 +206,7 @@ public enum AddonPermissionSupport {
     }
     
     public static func formatLocalizedDataCollectionPermissions(_ localizedPermissions: [String]) -> String {
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             return ListFormatter.localizedString(byJoining: localizedPermissions)
         }
         return localizedPermissions.joined(separator: ", ")

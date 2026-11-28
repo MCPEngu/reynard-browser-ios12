@@ -65,7 +65,7 @@ final class ContextMenuCoordinator: NSObject {
     }
     
     func configure() {
-        guard #available(iOS 13.0, *) else {
+        guard reynardIsAtLeastIOS(13) else {
             return
         }
         guard interaction == nil else {
@@ -78,7 +78,7 @@ final class ContextMenuCoordinator: NSObject {
     }
     
     func present(at point: CGPoint, target: ContextMenuContext.Target, allowsPreview: Bool) {
-        guard #available(iOS 13.0, *) else {
+        guard reynardIsAtLeastIOS(13) else {
             presentLegacyActionSheet(at: point, target: target, allowsPreview: allowsPreview)
             return
         }

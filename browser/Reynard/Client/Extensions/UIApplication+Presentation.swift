@@ -10,7 +10,7 @@ import UIKit
 extension UIApplication {
     func topViewController() -> UIViewController? {
         let keyWindow: UIWindow?
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             keyWindow = connectedScenes
                 .compactMap { $0 as? UIWindowScene }
                 .filter { $0.activationState == .foregroundActive }

@@ -92,16 +92,16 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         let size = CGSize(width: width, height: contentHeight(for: width))
         guard preferredContentSize != size else { return }
         preferredContentSize = size
-        if #available(iOS 16.0, *) {
+        if reynardIsAtLeastIOS(16) {
             sheetPresentationController?.invalidateDetents()
-        } else if #available(iOS 15.0, *), let sheet = sheetPresentationController {
+        } else if reynardIsAtLeastIOS(15), let sheet = sheetPresentationController {
             sheet.detents = [._detent(withIdentifier: "reader", constant: Double(size.height))]
         }
     }
     
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
-        if #available(iOS 26.0, *), usesGlassSheet {
+        if reynardIsAtLeastIOS(26), usesGlassSheet {
             sheetPresentationController?.invalidateDetents()
         }
     }
@@ -123,17 +123,17 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     // MARK: - Presentation
     
     func configurePresentation(asPopover: Bool) {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             usesGlassSheet = !asPopover
         }
         loadViewIfNeeded()
         preferredContentSize = CGSize(width: UX.width, height: contentHeight(for: UX.width))
-        if #available(iOS 15.0, *), !asPopover {
+        if reynardIsAtLeastIOS(15), !asPopover {
             modalPresentationStyle = .pageSheet
             if let sheet = sheetPresentationController {
                 sheet.prefersGrabberVisible = true
                 sheet.preferredCornerRadius = 0
-                if #available(iOS 26.0, *) {
+                if reynardIsAtLeastIOS(26) {
                     sheet.prefersGrabberVisible = false
                     sheet.preferredCornerRadius = UX.glassCornerRadius
                     sheet.setValue(UIVisualEffect(), forKey: "backgroundEffect")
@@ -146,7 +146,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
                 }
                 sheet.prefersEdgeAttachedInCompactHeight = true
                 sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = true
-                if #available(iOS 16.0, *) {
+                if reynardIsAtLeastIOS(16) {
                     sheet.detents = [.custom(identifier: .init("reader")) { [weak self] context in
                         guard let self else { return nil }
                         let bottomInset = self.usesGlassSheet ? self.view.safeAreaInsets.bottom : 0
@@ -158,7 +158,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
             }
         } else {
             modalPresentationStyle = .popover
-            if #available(iOS 26.0, *) {
+            if reynardIsAtLeastIOS(26) {
                 view.backgroundColor = .clear
                 backgroundView.effect = nil
                 configureOpaqueMaterialContainers()
@@ -258,7 +258,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         fontButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: UX.padding, bottom: 0, right: UX.padding)
         fontButton.heightAnchor.constraint(equalToConstant: UX.fontPillHeight).isActive = true
         fontButton.setContentHuggingPriority(.required, for: .horizontal)
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             fontButton.showsMenuAsPrimaryAction = true
         } else {
             fontButton.addTarget(self, action: #selector(showLegacyFontMenu), for: .touchUpInside)
@@ -276,7 +276,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         [minimumSun, maximumSun].forEach {
             $0.contentMode = .scaleAspectFit
             $0.tintColor = .label
-            if #available(iOS 13.0, *) {
+            if reynardIsAtLeastIOS(13) {
                 $0.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: UX.symbolSize)
             }
             $0.widthAnchor.constraint(equalToConstant: UX.symbolSize).isActive = true
@@ -473,7 +473,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     
     private func font(for type: ReaderViewFontType) -> UIFont {
         let descriptor = UIFont.systemFont(ofSize: UX.fontSize).fontDescriptor
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             return UIFont(descriptor: descriptor.withDesign(type == .serif ? .serif : .default) ?? descriptor, size: UX.fontSize)
         }
         if type == .serif, let serifFont = UIFont(name: "Georgia", size: UX.fontSize) {
@@ -492,7 +492,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         let selectedFontType = Prefs.BrowsingSettings.readerViewFontType
         fontButton.setTitle(title(for: selectedFontType) + " ", for: .normal)
         fontButton.titleLabel?.font = font(for: selectedFontType)
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             let actions = ReaderViewFontType.allCases.map { fontType in
                 let title = title(for: fontType)
                 let action = UIAction(title: title, state: selectedFontType == fontType ? .on : .off) { [weak self] _ in
@@ -562,7 +562,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     }
     
     @objc private func brightnessAdjustmentBegan() {
-        guard #available(iOS 15.0, *), modalPresentationStyle == .pageSheet else { return }
+        guard reynardIsAtLeastIOS(15), modalPresentationStyle == .pageSheet else { return }
         guard let sheet = sheetPresentationController else { return }
         sheet.animateChanges {
             sheet.largestUndimmedDetentIdentifier = .init("reader")
@@ -570,7 +570,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     }
     
     @objc private func brightnessAdjustmentEnded() {
-        guard #available(iOS 15.0, *), modalPresentationStyle == .pageSheet else { return }
+        guard reynardIsAtLeastIOS(15), modalPresentationStyle == .pageSheet else { return }
         guard let sheet = sheetPresentationController, sheet.largestUndimmedDetentIdentifier != nil else { return }
         sheet.animateChanges {
             sheet.largestUndimmedDetentIdentifier = nil
@@ -586,7 +586,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
         let reachedMinimum = brightnessSlider.value <= UX.brightnessThreshold
         let reachedMaximum = brightnessSlider.value >= 1 - UX.brightnessThreshold
         let endpoint = reachedMinimum ? -1 : (reachedMaximum ? 1 : 0)
-        if #available(iOS 17.0, *), endpoint != 0, endpoint != lastBrightnessEndpoint, !UIAccessibility.isReduceMotionEnabled {
+        if reynardIsAtLeastIOS(17), endpoint != 0, endpoint != lastBrightnessEndpoint, !UIAccessibility.isReduceMotionEnabled {
             (endpoint < 0 ? minimumSun : maximumSun).reynardAddDiscreteSymbolEffect(.bounce)
         }
         lastBrightnessEndpoint = endpoint

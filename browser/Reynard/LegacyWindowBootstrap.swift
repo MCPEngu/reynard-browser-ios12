@@ -14,19 +14,21 @@ enum LegacyWindowBootstrap {
     private static var observers: [NSObjectProtocol] = []
 
     static func installIfNeeded() {
-        guard #unavailable(iOS 13.0) else {
+        guard !reynardIsAtLeastIOS(13) else {
             return
         }
         guard observers.isEmpty else {
             return
         }
 
+        NSLog("[REYNARD_DEBUG] LegacyWindowBootstrap.installIfNeeded registered")
+
         let center = NotificationCenter.default
         observers.append(
             center.addObserver(
                 forName: UIApplication.didFinishLaunchingNotification,
                 object: nil,
-                queue: .main
+                queue: nil
             ) { _ in
                 installWindow()
             }
@@ -37,6 +39,9 @@ enum LegacyWindowBootstrap {
                 object: nil,
                 queue: .main
             ) { _ in
+                if browserWindow == nil {
+                    installWindow()
+                }
                 guard let browserWindow else { return }
                 BrowserWindowManager.shared.activate(browserWindow)
                 browserWindow.sceneDidBecomeActive()
@@ -91,23 +96,30 @@ enum LegacyWindowBootstrap {
     }
 
     static func installWindow() {
-        guard #unavailable(iOS 13.0) else {
+        guard !reynardIsAtLeastIOS(13) else {
             return
         }
         guard browserWindow == nil else {
             return
         }
 
+        NSLog("[REYNARD_DEBUG] LegacyWindowBootstrap.installWindow creating BrowserWindow")
         JITController.shared.startBackgroundAudioIfNeeded()
         let bw = BrowserWindowManager.shared.connectLegacyWindow()
         browserWindow = bw
         window = bw.window
+        if let appDelegate = UIApplication.shared.delegate as? NSObject,
+           appDelegate.responds(to: NSSelectorFromString("setWindow:")) {
+            appDelegate.setValue(bw.window, forKey: "window")
+        }
         BrowserWindowManager.shared.activate(bw)
         bw.sceneDidBecomeActive()
+        NSLog("[REYNARD_DEBUG] LegacyWindowBootstrap.installWindow complete rootVC=%@", String(describing: bw.window.rootViewController))
     }
 
     @discardableResult
     static func handleIncomingURL(_ incomingURL: URL) -> Bool {
+        NSLog("[REYNARD_DEBUG] LegacyWindowBootstrap.handleIncomingURL %@", incomingURL.absoluteString)
         guard let resolvedURL = resolvedBrowserURL(from: incomingURL) else {
             return false
         }

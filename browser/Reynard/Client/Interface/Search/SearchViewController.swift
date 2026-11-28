@@ -66,7 +66,7 @@ final class SearchViewController: UIViewController, UITableViewDataSource, UITab
         tableView.separatorStyle = .none
         tableView.rowHeight = UITableView.automaticDimension
         tableView.showsVerticalScrollIndicator = false
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             tableView.sectionHeaderTopPadding = 0
         }
         return tableView

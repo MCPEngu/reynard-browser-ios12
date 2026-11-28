@@ -36,7 +36,7 @@ final class AddressBarTextField: UITextField {
             modifierFlags: [],
             action: #selector(dismissEditing(_:))
         )
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             command.wantsPriorityOverSystemBehavior = true
         }
         return command
@@ -60,7 +60,7 @@ final class AddressBarTextField: UITextField {
         for press in presses {
             let offset: Int?
             var shouldSubmit = false
-            if #available(iOS 13.4, *), let key = press.key {
+            if reynardIsAtLeastIOS(13, 4), let key = press.key {
                 guard key.modifierFlags.isEmpty else {
                     continue
                 }
@@ -166,7 +166,7 @@ final class AddressBarTextField: UITextField {
             modifierFlags: [],
             action: action
         )
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             command.wantsPriorityOverSystemBehavior = true
         }
         return command

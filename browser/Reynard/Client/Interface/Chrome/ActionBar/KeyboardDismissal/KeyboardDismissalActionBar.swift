@@ -58,7 +58,7 @@ final class KeyboardDismissalActionBar: UIView {
     private func configureAppearance() {
         translatesAutoresizingMaskIntoConstraints = false
         backgroundColor = .clear
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             let effect = UIGlassEffect(style: .regular)
             effect.isInteractive = true
             backgroundView.effect = effect
@@ -77,7 +77,7 @@ final class KeyboardDismissalActionBar: UIView {
     }
     
     private func configureConstraints() {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             NSLayoutConstraint.activate([
                 backgroundView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: UX.modernInset),
                 backgroundView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -UX.modernInset),

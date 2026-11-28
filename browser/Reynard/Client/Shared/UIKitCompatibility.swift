@@ -7,6 +7,19 @@
 
 import UIKit
 
+private let reynardRuntimeOSVersion = ProcessInfo.processInfo.operatingSystemVersion
+
+@inline(never)
+func reynardIsAtLeastIOS(_ major: Int, _ minor: Int = 0, _ patch: Int = 0) -> Bool {
+    if reynardRuntimeOSVersion.majorVersion != major {
+        return reynardRuntimeOSVersion.majorVersion > major
+    }
+    if reynardRuntimeOSVersion.minorVersion != minor {
+        return reynardRuntimeOSVersion.minorVersion > minor
+    }
+    return reynardRuntimeOSVersion.patchVersion >= patch
+}
+
 enum ReynardSymbolWeight {
     case ultraLight
     case regular
@@ -17,7 +30,7 @@ enum ReynardSymbolWeight {
 
 extension CALayer {
     func reynardSetContinuousCornerCurve() {
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             cornerCurve = .continuous
         }
     }
@@ -29,7 +42,7 @@ extension UIImage {
         pointSize: CGFloat = 20,
         weight: ReynardSymbolWeight = .regular
     ) -> UIImage? {
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             let symbolWeight: UIImage.SymbolWeight
             switch weight {
             case .ultraLight: symbolWeight = .ultraLight
@@ -49,7 +62,7 @@ extension UIImage {
         pointSize: CGFloat = 17,
         weight: ReynardSymbolWeight = .regular
     ) -> UIImage? {
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             let symbolWeight: UIImage.SymbolWeight
             switch weight {
             case .ultraLight: symbolWeight = .ultraLight
@@ -68,7 +81,7 @@ extension UIImage {
         pointSize: CGFloat,
         weight: ReynardSymbolWeight = .regular
     ) -> UIImage {
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             let symbolWeight: UIImage.SymbolWeight
             switch weight {
             case .ultraLight: symbolWeight = .ultraLight
@@ -89,7 +102,7 @@ extension UIButton {
         pointSize: CGFloat,
         weight: ReynardSymbolWeight = .regular
     ) {
-        guard #available(iOS 13.0, *) else {
+        guard reynardIsAtLeastIOS(13) else {
             return
         }
         let symbolWeight: UIImage.SymbolWeight

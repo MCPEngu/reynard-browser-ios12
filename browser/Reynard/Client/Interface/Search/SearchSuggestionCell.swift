@@ -21,7 +21,7 @@ class SuggestionCell: UITableViewCell {
         view.isHidden = true
         view.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: UX.highlightContentInset, bottom: 0, trailing: UX.highlightContentInset)
         view.layer.reynardSetContinuousCornerCurve()
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             view.layer.cornerRadius = UX.modernHighlightCornerRadius
         } else {
             view.layer.cornerRadius = UX.highlightCornerRadius

@@ -106,7 +106,7 @@ extension FilePicker {
     }
     
     private static func typeIdentifier(forFilenameExtension filenameExtension: String) -> String? {
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             return UTType(filenameExtension: filenameExtension)?.identifier
         }
         
@@ -118,7 +118,7 @@ extension FilePicker {
     }
     
     private static func typeIdentifier(forMIMEType mimeType: String) -> String? {
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             return UTType(mimeType: mimeType)?.identifier
         }
         
@@ -130,7 +130,7 @@ extension FilePicker {
     }
     
     static func typeConforms(_ typeIdentifier: String, to parentIdentifier: String) -> Bool {
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             guard let type = UTType(typeIdentifier),
                   let parentType = UTType(parentIdentifier) else {
                 return false

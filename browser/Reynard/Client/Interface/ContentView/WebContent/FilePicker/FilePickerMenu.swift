@@ -15,7 +15,7 @@ extension FilePicker {
             return
         }
         
-        guard #available(iOS 14.0, *), !anchorRect.isEmpty else {
+        guard reynardIsAtLeastIOS(14), !anchorRect.isEmpty else {
             showActionSheet(in: geckoView)
             return
         }

@@ -68,7 +68,7 @@ final class SelectPicker: NSObject, UIAdaptivePresentationControllerDelegate {
             return
         }
         
-        guard #available(iOS 14.0, *) else {
+        guard reynardIsAtLeastIOS(14) else {
             showSingleSelectFallback(in: geckoView)
             return
         }
@@ -80,7 +80,7 @@ final class SelectPicker: NSObject, UIAdaptivePresentationControllerDelegate {
         button.menu = UIMenu(children: menuElements)
         button.showsMenuAsPrimaryAction = true
         
-        if #available(iOS 16.0, *) {
+        if reynardIsAtLeastIOS(16) {
             button.onMenuWillDismiss = { [weak self] in
                 self?.finish(nil)
             }
@@ -181,7 +181,7 @@ final class SelectPicker: NSObject, UIAdaptivePresentationControllerDelegate {
             } else {
                 let choiceId = item.id
                 var attributes: UIMenuElement.Attributes = item.disabled ? .disabled : []
-                if #available(iOS 16.0, *) {
+                if reynardIsAtLeastIOS(16) {
                     // Run the action before starting UIKit's dismissal transition.
                     attributes.insert(.keepsMenuPresented)
                 }
@@ -192,7 +192,7 @@ final class SelectPicker: NSObject, UIAdaptivePresentationControllerDelegate {
                 ) { [weak self] _ in
                     guard let self, continuation != nil else { return }
                     finish([choiceId])
-                    if #available(iOS 16.0, *) {
+                    if reynardIsAtLeastIOS(16) {
                         let interaction = anchorButton?.interactions.compactMap { $0 as? UIContextMenuInteraction }.first
                         interaction?.dismissMenu()
                     }

@@ -72,7 +72,7 @@ final class BrowserWindowManager {
     }
     
     private func removeDiscardedWindows() {
-        guard #available(iOS 13.0, *) else {
+        guard reynardIsAtLeastIOS(13) else {
             return
         }
         let application = UIApplication.shared
@@ -91,7 +91,7 @@ final class BrowserWindowManager {
             browser.tabManager.createTab(selecting: true, mode: .regular)
         }
         
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             let application = UIApplication.shared
             tabStore.removeWindows(
                 notMatchingSceneIDs: Set(application.connectedScenes.map(\.session.persistentIdentifier)),

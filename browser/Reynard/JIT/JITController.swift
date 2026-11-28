@@ -94,11 +94,11 @@ final class JITController {
             }
         }
         
-        if #available(iOS 27.0, *) {
+        if reynardIsAtLeastIOS(27) {
             return hardware != "iPad8,11" && hardware != "iPad8,12"
         }
         
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             let pattern = hardware.hasPrefix("iPad")
             ? #"iPad(\d+),(\d+)"#
             : #"iPhone(\d+),(\d+)"#
@@ -345,7 +345,7 @@ final class JITController {
             return false
         }
         
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             return UIApplication.shared.connectedScenes
                 .compactMap { $0 as? UIWindowScene }
                 .contains { $0.activationState == .foregroundActive }

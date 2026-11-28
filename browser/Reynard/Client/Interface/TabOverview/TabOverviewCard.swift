@@ -98,7 +98,7 @@ final class TabOverviewCard: UICollectionViewCell {
     
     private let closeTabButton: TabOverviewCardCloseTabButton = {
         let button = TabOverviewCardCloseTabButton(type: .system)
-        if #available(iOS 13.4, *) {
+        if reynardIsAtLeastIOS(13, 4) {
             button.isPointerInteractionEnabled = true
         }
         button.translatesAutoresizingMaskIntoConstraints = false
@@ -308,7 +308,7 @@ final class TabOverviewCard: UICollectionViewCell {
         let parameters = UIDragPreviewParameters()
         parameters.visiblePath = visiblePath
         parameters.backgroundColor = .clear
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             parameters.shadowPath = previewPath
         }
         return parameters

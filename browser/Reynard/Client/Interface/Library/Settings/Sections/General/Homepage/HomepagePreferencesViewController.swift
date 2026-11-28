@@ -241,7 +241,7 @@ final class HomepagePreferencesViewController: SettingsTableViewController {
     // MARK: - Wallpaper
     
     private func presentWallpaperPicker() {
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             var configuration = PHPickerConfiguration()
             configuration.filter = .images
             configuration.selectionLimit = 1

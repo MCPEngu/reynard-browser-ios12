@@ -45,7 +45,7 @@ final class BottomToolbar: UIView {
     
     private let backgroundView: UIVisualEffectView = {
         let effect: UIVisualEffect
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             effect = UIGlassEffect.nonAdaptive(style: .regular)
         } else {
             effect = UIBlurEffect(style: .systemChromeMaterial)
@@ -59,7 +59,7 @@ final class BottomToolbar: UIView {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
         view.backgroundColor = UIColor.separator.withAlphaComponent(0.2)
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             view.isHidden = true
         }
         return view

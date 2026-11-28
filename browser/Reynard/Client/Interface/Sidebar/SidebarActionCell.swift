@@ -19,7 +19,7 @@ final class SidebarActionCell: UICollectionViewCell {
         let view = UIImageView()
         view.translatesAutoresizingMaskIntoConstraints = false
         view.tintColor = .label
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             view.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
         }
         return view

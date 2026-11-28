@@ -31,7 +31,7 @@ final class UserDataSuggestionCell: SuggestionCell {
     }()
 
     private static func formattedVisitedDate(_ date: Date) -> String {
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             return relativeDateFormatter.localizedString(for: date, relativeTo: Date())
         }
         return legacyDateFormatter.string(from: date)

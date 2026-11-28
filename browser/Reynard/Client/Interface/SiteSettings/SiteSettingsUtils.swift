@@ -245,7 +245,7 @@ enum SiteSettingsUtils {
     
     static func makeDismissButton(target: Any?, action: Selector) -> UIBarButtonItem {
         let button: UIBarButtonItem
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             button = UIBarButtonItem(barButtonSystemItem: .cancel, target: target, action: action)
             button.tintColor = .label
         } else {

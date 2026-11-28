@@ -76,7 +76,7 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
         super.init(nibName: nil, bundle: nil)
         if case .popover = presentation {
             modalPresentationStyle = .popover
-        } else if #available(iOS 26.0, *) {
+        } else if reynardIsAtLeastIOS(26) {
             modalPresentationStyle = .pageSheet
             configureModernSheetPresentation()
         }
@@ -105,7 +105,7 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         session.focusForHardwareKeyboard()
-        if #available(iOS 26.0, *), case .sheet = presentation {
+        if reynardIsAtLeastIOS(26), case .sheet = presentation {
             // remove the sheet interaction's pan gesture and scroll handoff
             if let interaction = sheetPresentationController?.value(forKey: "_sheetInteraction") as? UIInteraction {
                 interaction.view?.removeInteraction(interaction)
@@ -160,7 +160,7 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
         case .popover:
             configurePopoverView()
         case .sheet:
-            if #available(iOS 26.0, *) {
+            if reynardIsAtLeastIOS(26) {
                 configureModernSheetView()
             } else {
                 configureLegacySheetView()
@@ -177,7 +177,7 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
         containerView.addSubview(sheetView)
         sheetView.addSubview(closeButton)
         sheetView.addSubview(geckoView)
-        if #unavailable(iOS 26.0) {
+        if !reynardIsAtLeastIOS(26) {
             sheetView.addSubview(modalTopBorderView)
         }
         
@@ -185,7 +185,7 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
         constrainSheetView(sheetView, in: containerView)
         constrainCloseButton(closeButton, in: sheetView)
         constrainGeckoView(in: sheetView, below: closeButton)
-        if #unavailable(iOS 26.0) {
+        if !reynardIsAtLeastIOS(26) {
             constrainModalTopBorder(in: sheetView)
         }
     }

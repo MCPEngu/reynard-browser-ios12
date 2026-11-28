@@ -51,7 +51,7 @@ final class HistoryViewController: UIViewController, UITableViewDataSource, UITa
         return item
     }()
     private var showsNavigationClearAction: Bool {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             return true
         }
         
@@ -73,10 +73,10 @@ final class HistoryViewController: UIViewController, UITableViewDataSource, UITa
         view.rowHeight = UITableView.automaticDimension
         view.estimatedRowHeight = UX.estimatedRowHeight
         view.separatorStyle = .singleLine
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             view.selectionFollowsFocus = false
         }
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             view.sectionHeaderTopPadding = UX.sectionHeaderTopPadding
         }
         view.register(HistoryItemCell.self, forCellReuseIdentifier: HistoryItemCell.reuseIdentifier)

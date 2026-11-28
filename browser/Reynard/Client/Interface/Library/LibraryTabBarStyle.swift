@@ -13,7 +13,7 @@ enum LibraryTabBarStyle {
     }
     
     static func apply(to tabBar: UITabBar) {
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             let appearance = UITabBarAppearance()
             appearance.configureWithOpaqueBackground()
             appearance.backgroundColor = .systemBackground
@@ -28,7 +28,7 @@ enum LibraryTabBarStyle {
             }
             
             tabBar.standardAppearance = appearance
-            if #available(iOS 15.0, *) {
+            if reynardIsAtLeastIOS(15) {
                 tabBar.scrollEdgeAppearance = appearance
             }
         } else {

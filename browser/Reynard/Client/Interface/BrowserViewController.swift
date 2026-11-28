@@ -140,7 +140,7 @@ final class BrowserViewController: UIViewController {
     // MARK: - Lifecycle
     
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             return .default
         }
         
@@ -149,17 +149,18 @@ final class BrowserViewController: UIViewController {
             return .default
         }
         
+        let darkStyle: UIStatusBarStyle = reynardIsAtLeastIOS(13) ? .darkContent : .default
         switch contentView.state.overlayPresentation {
         case .visible(.homepage):
             let foregroundColor = HomepageWallpaper.foregroundColor(for: .embedded(layout: browserLayout))
-            return foregroundColor.isLightColor(in: traitCollection) ? .lightContent : .darkContent
+            return foregroundColor.isLightColor(in: traitCollection) ? .lightContent : darkStyle
         case .visible(.search):
             return .default
         case .hidden:
             let backgroundColor = tabManager.selectedTab.map {
                 sessionManager.pageBackgroundColor(for: $0.session)
             } ?? .systemBackground
-            return backgroundColor.isLightColor(in: traitCollection) ? .darkContent : .lightContent
+            return backgroundColor.isLightColor(in: traitCollection) ? darkStyle : .lightContent
         }
     }
     
@@ -798,12 +799,12 @@ final class BrowserViewController: UIViewController {
     }
     
     private func currentViewportOrientation() -> BrowserLayout.ViewportOrientation {
-        if #available(iOS 13.0, *),
+        if reynardIsAtLeastIOS(13),
            let interfaceOrientation = view.window?.windowScene?.interfaceOrientation,
            interfaceOrientation != .unknown {
             return interfaceOrientation.isLandscape ? .landscape : .portrait
         }
-        if #unavailable(iOS 13.0) {
+        if !reynardIsAtLeastIOS(13) {
             let interfaceOrientation = UIApplication.shared.statusBarOrientation
             if interfaceOrientation != .unknown {
                 return interfaceOrientation.isLandscape ? .landscape : .portrait
@@ -996,10 +997,10 @@ final class BrowserViewController: UIViewController {
               window.isKeyWindow else {
             return
         }
-        if #available(iOS 13.0, *), window.windowScene?.activationState != .foregroundActive {
+        if reynardIsAtLeastIOS(13), window.windowScene?.activationState != .foregroundActive {
             return
         }
-        if #unavailable(iOS 13.0), UIApplication.shared.applicationState != .active {
+        if !reynardIsAtLeastIOS(13), UIApplication.shared.applicationState != .active {
             return
         }
         

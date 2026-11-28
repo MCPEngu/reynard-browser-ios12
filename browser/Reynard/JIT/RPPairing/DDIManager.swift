@@ -301,7 +301,7 @@ final class DDIManager: NSObject {
         let mountMethod: String
         let imageDirectory: String
         var fileNames = ["BuildManifest.plist", "Image.dmg", "Image.dmg.trustcache"]
-        if #available(iOS 26.4, *) {
+        if reynardIsAtLeastIOS(26, 4) {
             mountMethod = "cryptex"
             imageDirectory = "Xcode_iOS_DDI_Cryptex"
             fileNames += ["Image.dmg.cryptex_info", "Image.dmg.root_hash"]

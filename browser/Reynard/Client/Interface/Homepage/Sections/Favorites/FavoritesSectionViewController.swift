@@ -197,7 +197,7 @@ final class FavoritesSectionViewController: UIViewController {
         reorderGesture.delegate = self
         collectionView.addGestureRecognizer(reorderGesture)
         
-        if #available(iOS 13.4, *) {
+        if reynardIsAtLeastIOS(13, 4) {
             let pointerDragGesture = UIPanGestureRecognizer(target: self, action: #selector(handlePointerDrag(_:)))
             pointerDragGesture.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue)]
             pointerDragGesture.delegate = self
@@ -562,7 +562,7 @@ final class FavoritesSectionViewController: UIViewController {
     }
     
     private func presentFavoriteContextMenu(for cell: UICollectionViewCell) {
-        guard #available(iOS 13.0, *) else {
+        guard reynardIsAtLeastIOS(13) else {
             return
         }
         if let contextMenuInteraction {
@@ -707,7 +707,7 @@ extension FavoritesSectionViewController: UICollectionViewDataSource, UICollecti
 
 extension FavoritesSectionViewController: UIGestureRecognizerDelegate {
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        if #available(iOS 13.4, *),
+        if reynardIsAtLeastIOS(13, 4),
            gestureRecognizer is UIPanGestureRecognizer {
             return gestureRecognizer.buttonMask == .primary
         }
@@ -716,7 +716,7 @@ extension FavoritesSectionViewController: UIGestureRecognizerDelegate {
     }
     
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        if #available(iOS 13.4, *),
+        if reynardIsAtLeastIOS(13, 4),
            gestureRecognizer is UILongPressGestureRecognizer {
             return touch.type != .indirectPointer
         }

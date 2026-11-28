@@ -468,7 +468,7 @@ final class AddonCoordinator: NSObject, AddonEmbedderDelegate {
             presentation: isPopover ? .popover : .sheet
         )
         if !isPopover {
-            if #unavailable(iOS 26.0) {
+            if !reynardIsAtLeastIOS(26) {
                 // Hack: Use .overFullScreen so GeckoView can scroll
                 popupViewController.modalPresentationStyle = .overFullScreen
             }

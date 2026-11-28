@@ -35,7 +35,7 @@ extension FilePicker {
             return false
         }
         
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             return photoLibraryFilter != nil
         }
         
@@ -53,7 +53,7 @@ extension FilePicker {
     
     func presentMediaPicker(sourceType: UIImagePickerController.SourceType) {
         if sourceType == .photoLibrary,
-           #available(iOS 14.0, *) {
+           reynardIsAtLeastIOS(14) {
             presentPhotoLibraryPicker()
             return
         }

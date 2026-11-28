@@ -418,21 +418,21 @@ final class PerformanceRecommendationViewController: UIViewController, HomepageR
     }
     
     private static var isiOS174OrNewer: Bool {
-        if #available(iOS 17.4, *) {
+        if reynardIsAtLeastIOS(17, 4) {
             return true
         }
         return false
     }
     
     private static var shouldUseTrollStore: Bool {
-        if #available(iOS 17.0, *) {
-            if #unavailable(iOS 17.0.1) {
+        if reynardIsAtLeastIOS(17) {
+            if !reynardIsAtLeastIOS(17, 0, 1) {
                 return !getEntitlementValue("com.apple.private.security.no-sandbox")
             }
         }
         
-        if #available(iOS 14.0, *) {
-            if #unavailable(iOS 16.7) {
+        if reynardIsAtLeastIOS(14) {
+            if !reynardIsAtLeastIOS(16, 7) {
                 return !getEntitlementValue("com.apple.private.security.no-sandbox")
             }
         }

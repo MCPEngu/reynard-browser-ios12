@@ -35,7 +35,7 @@ final class TabOverviewToolbarButton: UIButton {
     init(action: Action) {
         self.action = action
         super.init(frame: .zero)
-        if #available(iOS 13.4, *) {
+        if reynardIsAtLeastIOS(13, 4) {
             isPointerInteractionEnabled = true
         }
         configureAppearance()
@@ -54,7 +54,7 @@ final class TabOverviewToolbarButton: UIButton {
     
     @available(iOS 13.0, *)
     func installMenu(_ menu: UIMenu?) {
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             self.menu = menu
             showsMenuAsPrimaryAction = menu != nil
         } else {

@@ -41,7 +41,7 @@ final class TopToolbar: UIView {
     
     private let backgroundView: UIVisualEffectView = {
         let effect: UIVisualEffect
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             effect = UIGlassEffect.nonAdaptive(style: .regular)
         } else {
             effect = UIBlurEffect(style: .systemChromeMaterial)
@@ -55,7 +55,7 @@ final class TopToolbar: UIView {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
         view.backgroundColor = UIColor.separator.withAlphaComponent(0.2)
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             view.isHidden = true
         }
         return view
@@ -96,7 +96,7 @@ final class TopToolbar: UIView {
     }()
     
     private lazy var contentLayoutGuide: UILayoutGuide = {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             return layoutGuide(for: .safeArea(cornerAdaptation: .horizontal))
         }
         
@@ -104,7 +104,7 @@ final class TopToolbar: UIView {
     }()
     
     private var compactAddressBarHorizontalInset: CGFloat {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             return 0
         }
         
@@ -485,7 +485,7 @@ final class TopToolbar: UIView {
     }
     
     private var contentLayoutInsets: UIEdgeInsets {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             return edgeInsets(for: .safeArea(cornerAdaptation: .horizontal))
         }
         

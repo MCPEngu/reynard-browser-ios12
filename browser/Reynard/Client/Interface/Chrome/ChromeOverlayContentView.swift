@@ -74,7 +74,7 @@ final class ChromeOverlayContentView: UIView {
     
     private let backgroundView: UIVisualEffectView = {
         let effect: UIVisualEffect
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             effect = UIGlassEffect.nonAdaptive(style: .regular)
         } else {
             effect = UIBlurEffect(style: .systemMaterial)
@@ -140,12 +140,12 @@ final class ChromeOverlayContentView: UIView {
         layer.shadowOpacity = UX.shadowOpacity
         layer.shadowOffset = UX.shadowOffset
         layer.shadowColor = UIColor.black.cgColor
-        if #unavailable(iOS 26.0) {
+        if !reynardIsAtLeastIOS(26) {
             layer.borderWidth = UX.borderWidth
         }
         updateBorderColor()
         
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             layer.cornerRadius = UX.modernCornerRadius
             layer.shadowRadius = UX.modernCornerRadius
         } else {
@@ -188,7 +188,7 @@ final class ChromeOverlayContentView: UIView {
     }
     
     private func updateBorderColor() {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             layer.borderColor = UIColor.clear.cgColor
         } else {
             layer.borderColor = UIColor.separator.withAlphaComponent(0.2).cgColor
@@ -196,7 +196,7 @@ final class ChromeOverlayContentView: UIView {
     }
     
     private var overlayCornerRadius: CGFloat {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             return UX.modernCornerRadius
         }
         

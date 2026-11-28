@@ -12,11 +12,11 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
         static let contentLeadingInset: CGFloat = 12
         static let contentMaximumWidth: CGFloat = 650
         static var searchBarToControlsSpacing: CGFloat {
-            if #available(iOS 26.0, *) { return 8 }
+            if reynardIsAtLeastIOS(26) { return 8 }
             return 12
         }
         static var controlsHeight: CGFloat {
-            if #available(iOS 26.0, *) { return 48 }
+            if reynardIsAtLeastIOS(26) { return 48 }
             return 38
         }
         static let searchContentInset: CGFloat = 12
@@ -24,7 +24,7 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
         static let resultLabelSpacing: CGFloat = 10
         static var controlsWidth: CGFloat { return controlButtonWidth * 2 + separatorWidth }
         static var controlButtonWidth: CGFloat {
-            if #available(iOS 26.0, *) { return 40 }
+            if reynardIsAtLeastIOS(26) { return 40 }
             return 55
         }
         static let separatorWidth: CGFloat = 1
@@ -32,7 +32,7 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
         static let controlSymbolPointSize: CGFloat = 14
         static let doneSymbolColor = UIColor(red: 0.35, green: 1, blue: 1, alpha: 1)
         static var contentTrailingInset: CGFloat {
-            if #available(iOS 26.0, *) { return 12 }
+            if reynardIsAtLeastIOS(26) { return 12 }
             return 53
         }
         static let backgroundAlpha: CGFloat = 0.34
@@ -56,7 +56,7 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
     
     private let searchContentView: UIView = {
         let view: UIView
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             let effect = UIGlassContainerEffect()
             effect.spacing = UX.searchBarToControlsSpacing
             view = UIVisualEffectView(effect: effect)
@@ -317,7 +317,7 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
     private func configureAppearance() {
         translatesAutoresizingMaskIntoConstraints = false
         backgroundColor = .clear
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             backgroundView.isHidden = true
             separator.isHidden = true
             for view in [searchBarBackground, controlsBackground] {
@@ -337,7 +337,7 @@ final class FindInPageActionBar: UIView, UITextFieldDelegate {
         addSubview(backgroundView)
         addSubview(searchContentView)
         let contentView = (searchContentView as? UIVisualEffectView)?.contentView ?? searchContentView
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             let background = UIVisualEffectView()
             background.translatesAutoresizingMaskIntoConstraints = false
             background.cornerConfiguration = .capsule()

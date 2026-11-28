@@ -33,7 +33,7 @@ final class EditBookmarkViewController: UIViewController, UITableViewDataSource,
         tableView.dataSource = self
         tableView.delegate = self
         tableView.separatorStyle = .singleLine
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             tableView.sectionHeaderTopPadding = UX.sectionHeaderTopPadding
         }
         return tableView
@@ -130,7 +130,7 @@ final class EditBookmarkViewController: UIViewController, UITableViewDataSource,
         view.backgroundColor = .systemGroupedBackground
         navigationItem.largeTitleDisplayMode = .never
         
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(saveBookmark))
             navigationItem.rightBarButtonItem?.tintColor = .label
             if bookmark != nil {

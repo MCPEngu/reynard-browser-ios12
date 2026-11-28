@@ -55,7 +55,7 @@ final class DownloadsViewController: UIViewController, UITableViewDataSource, UI
         return item
     }()
     private var showsNavigationMenu: Bool {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             return true
         }
         
@@ -70,10 +70,10 @@ final class DownloadsViewController: UIViewController, UITableViewDataSource, UI
         view.delegate = self
         view.rowHeight = UITableView.automaticDimension
         view.estimatedRowHeight = UX.estimatedRowHeight
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             view.selectionFollowsFocus = false
         }
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             view.sectionHeaderTopPadding = UX.sectionHeaderTopPadding
         }
         view.register(DownloadItemCell.self, forCellReuseIdentifier: DownloadItemCell.reuseIdentifier)
@@ -216,10 +216,10 @@ final class DownloadsViewController: UIViewController, UITableViewDataSource, UI
             headerView.addSubview(downloadsMenuButton)
             downloadsMenuButton.translatesAutoresizingMaskIntoConstraints = false
             
-            if #available(iOS 14.0, *) {
+            if reynardIsAtLeastIOS(14) {
                 downloadsMenuButton.menu = makeDownloadsMenu()
                 downloadsMenuButton.showsMenuAsPrimaryAction = true
-            } else if #available(iOS 13.0, *) {
+            } else if reynardIsAtLeastIOS(13) {
                 let delegate = LibraryLegacyMenuDelegate { [weak self] in
                     self?.makeDownloadsMenu()
                 }
@@ -264,8 +264,8 @@ final class DownloadsViewController: UIViewController, UITableViewDataSource, UI
     // MARK: - Menu
     
     @objc private func didTapDownloadsMenu() {
-        if #available(iOS 13.0, *) {
-            if #unavailable(iOS 14.0) {
+        if reynardIsAtLeastIOS(13) {
+            if !reynardIsAtLeastIOS(14) {
                 LibrarySharedUtils.presentLegacyContextMenu(from: downloadsMenuButton)
             }
         } else {
@@ -323,7 +323,7 @@ final class DownloadsViewController: UIViewController, UITableViewDataSource, UI
         }
         
         downloadsMenuItem.tintColor = .label
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             downloadsMenuItem.menu = makeDownloadsMenu()
             downloadsMenuItem.target = nil
             downloadsMenuItem.action = nil

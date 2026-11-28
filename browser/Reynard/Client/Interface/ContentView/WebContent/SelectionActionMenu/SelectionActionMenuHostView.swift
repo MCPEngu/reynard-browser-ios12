@@ -101,13 +101,13 @@ final class SelectionActionMenuHostView: UITextView {
         isUserInteractionEnabled = false
         isAccessibilityElement = false
         
-        if #available(iOS 16.0, *) {
+        if reynardIsAtLeastIOS(16) {
             let interaction = UIEditMenuInteraction(delegate: self)
             addInteraction(interaction)
             menuInteraction = interaction
         }
         
-        if #available(iOS 18.0, *) {
+        if reynardIsAtLeastIOS(18) {
             writingToolsBehavior = .limited
         }
     }
@@ -142,7 +142,7 @@ final class SelectionActionMenuHostView: UITextView {
             becomeFirstResponder()
         }
         
-        if #available(iOS 16.0, *),
+        if reynardIsAtLeastIOS(16),
            let interaction = menuInteraction as? UIEditMenuInteraction {
             let configuration = UIEditMenuConfiguration(
                 identifier: actionId,
@@ -163,7 +163,7 @@ final class SelectionActionMenuHostView: UITextView {
     
     func hideMenu() {
         let dismissedSession = actionId == nil ? nil : session
-        if #available(iOS 16.0, *),
+        if reynardIsAtLeastIOS(16),
            let interaction = menuInteraction as? UIEditMenuInteraction {
             interaction.dismissMenu()
         } else if superview != nil {

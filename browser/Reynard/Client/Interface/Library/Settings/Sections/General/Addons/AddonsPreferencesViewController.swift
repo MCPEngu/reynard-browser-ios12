@@ -347,7 +347,7 @@ final class AddonsPreferencesViewController: SettingsTableViewController {
     
     private func chooseAddonPackage() {
         let picker: UIDocumentPickerViewController
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             picker = UIDocumentPickerViewController(
                 forOpeningContentTypes: [
                     UTType(importedAs: "org.mozilla.xpi-extension"),
@@ -364,7 +364,7 @@ final class AddonsPreferencesViewController: SettingsTableViewController {
                 in: .import
             )
         }
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             picker.shouldShowFileExtensions = true
         }
         picker.delegate = self

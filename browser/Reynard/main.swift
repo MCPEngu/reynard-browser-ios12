@@ -76,14 +76,15 @@ private func configureSandboxExtension() {
 LocalizationBundle.activate()
 JITController.shared.start()
 
-if #unavailable(iOS 14.0),
+if !reynardIsAtLeastIOS(14),
    getEntitlementValue("com.apple.private.security.no-sandbox") {
+    NSLog("[REYNARD_DEBUG] Configuring unsandboxed app data directories")
     configureUnsandboxedAppDataDirectories()
 }
 
 configureSandboxExtension()
 
-if #available(iOS 13.0, *) {
+if reynardIsAtLeastIOS(13) {
     _ = NotificationCenter.default.addObserver(forName: Notification.Name("GeckoView.BuildMenu"), object: nil, queue: .main) { notification in
         guard let builder = notification.object as? UIMenuBuilder else { return }
         ApplicationMenuBuilder.build(with: builder)

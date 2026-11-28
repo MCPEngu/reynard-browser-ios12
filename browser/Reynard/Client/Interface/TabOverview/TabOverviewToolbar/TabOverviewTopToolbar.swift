@@ -52,14 +52,14 @@ final class TabOverviewTopToolbar: UIView {
             String.localizedStringWithFormat(NSLocalizedString("%d Tabs", comment: "Tab count"), tabCount),
             forSegmentAt: TabOverview.Mode.regularTabs.rawValue
         )
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             let clearTabsMenu = TabOverviewClearTabsMenu.make(
                 tabCount: visibleTabCount,
                 onClearTabs: { [weak self] in self?.onClearTabs?() },
                 onClearTabsOlderThan: { [weak self] age in self?.onClearTabsOlderThan?(age) }
             )
             clearTabsButton.installMenu(clearTabsMenu)
-            if #available(iOS 26.0, *) {
+            if reynardIsAtLeastIOS(26) {
                 liquidGlassActionToolbar.items?.first?.menu = clearTabsMenu
                 liquidGlassActionToolbar.items?.last?.isEnabled = hasVisibleTab
             }
@@ -89,7 +89,7 @@ final class TabOverviewTopToolbar: UIView {
     }
     
     private func configureHierarchy() {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             addSubview(liquidGlassActionToolbar)
         } else {
             addSubview(actionButtonStackView)
@@ -99,7 +99,7 @@ final class TabOverviewTopToolbar: UIView {
     
     private func configureConstraints() {
         let actionControlsView: UIView
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             actionControlsView = liquidGlassActionToolbar
         } else {
             actionControlsView = actionButtonStackView

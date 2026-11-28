@@ -12,7 +12,7 @@ enum ActionBarStyle {
     case standard
     
     var height: CGFloat {
-        if #available(iOS 26.0, *) { return 68 }
+        if reynardIsAtLeastIOS(26) { return 68 }
         switch self {
         case .compact:
             return 41
@@ -88,7 +88,7 @@ final class ActionBar: UIView {
     
     var isKeyboardDocked = false {
         didSet {
-            if #available(iOS 26.0, *) { updateHeight() }
+            if reynardIsAtLeastIOS(26) { updateHeight() }
         }
     }
     
@@ -170,7 +170,7 @@ final class ActionBar: UIView {
     
     override func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
-        if #available(iOS 26.0, *) { updateHeight() }
+        if reynardIsAtLeastIOS(26) { updateHeight() }
     }
     
     override func layoutSubviews() {
@@ -182,7 +182,7 @@ final class ActionBar: UIView {
     }
     
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        if #available(iOS 26.0, *), item == .pageZoom {
+        if reynardIsAtLeastIOS(26), item == .pageZoom {
             guard !isHidden, alpha > 0, isUserInteractionEnabled else { return nil }
             return pageZoomActionBar.hitTest(pageZoomActionBar.convert(point, from: self), with: event)
         }
@@ -192,7 +192,7 @@ final class ActionBar: UIView {
     // MARK: - Presentation
     
     func setItem(_ item: Item?) {
-        if #available(iOS 26.0, *), hasDismissedModernContent {
+        if reynardIsAtLeastIOS(26), hasDismissedModernContent {
             UIView.performWithoutAnimation {
                 pageZoomActionBar.setModernContentHidden(false)
                 findInPageActionBar.setModernContentHidden(false)
@@ -216,7 +216,7 @@ final class ActionBar: UIView {
         isHidden = item == nil
         pageZoomActionBar.isHidden = item != .pageZoom
         keyboardDismissalActionBar.isHidden = item != .keyboardDismissal
-        if #unavailable(iOS 26.0) {
+        if !reynardIsAtLeastIOS(26) {
             closeShadowView.isHidden = item == .keyboardDismissal
         }
     }
@@ -284,7 +284,7 @@ final class ActionBar: UIView {
     private func configureAppearance() {
         translatesAutoresizingMaskIntoConstraints = false
         backgroundColor = .clear
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             closeShadowView.isHidden = true
             topBorderView.isHidden = true
         }
@@ -302,7 +302,7 @@ final class ActionBar: UIView {
     
     private func updateHeight() {
         var bottomInset: CGFloat = 0
-        if #available(iOS 26.0, *), case .findInPage? = item, !isKeyboardDocked {
+        if reynardIsAtLeastIOS(26), case .findInPage? = item, !isKeyboardDocked {
             bottomInset = safeAreaInsets.bottom
         }
         heightConstraint.constant = (item?.style.height ?? ActionBarStyle.standard.height) + bottomInset

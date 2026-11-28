@@ -173,7 +173,7 @@ final class SidebarCoordinator {
             return host.sidebarFallbackTopInsetSourceView.safeAreaInsets.top
         }
         
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             if let statusBarHeight = host.sidebarHostViewController.view.window?.windowScene?.statusBarManager?.statusBarFrame.height,
                statusBarHeight > 0 {
                 return statusBarHeight

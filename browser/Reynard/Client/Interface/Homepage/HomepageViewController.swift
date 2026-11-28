@@ -19,7 +19,7 @@ final class HomepageViewController: UINavigationController {
     // MARK: - Lifecycle
     
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             return .default
         }
         return super.preferredStatusBarStyle
@@ -174,7 +174,7 @@ final class HomepageViewController: UINavigationController {
     
     private func updateNavigationBarAppearance() {
         let foregroundColor = HomepageWallpaper.foregroundColor(for: contentMode)
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             let appearance = UINavigationBarAppearance()
             appearance.configureWithTransparentBackground()
             appearance.titleTextAttributes = [.foregroundColor: foregroundColor]

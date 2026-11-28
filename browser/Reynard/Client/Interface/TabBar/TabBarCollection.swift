@@ -546,7 +546,7 @@ extension TabBarCollection: UICollectionViewDropDelegate {
         dropPreviewParametersForItemAt indexPath: IndexPath
     ) -> UIDragPreviewParameters? {
         let parameters = self.collectionView(collectionView, dragPreviewParametersForItemAt: indexPath)
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             parameters?.shadowPath = UIBezierPath()
         }
         return parameters

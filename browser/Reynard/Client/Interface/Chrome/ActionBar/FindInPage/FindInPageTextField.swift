@@ -16,7 +16,7 @@ final class FindInPageTextField: UITextField {
             modifierFlags: [],
             action: #selector(dismissFindInPage(_:))
         )
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             command.wantsPriorityOverSystemBehavior = true
         }
         return command

@@ -26,7 +26,7 @@ final class ScreenOrientationController: GeckoScreenOrientationDelegate {
     }
 
     private var currentInterfaceOrientation: UIInterfaceOrientation? {
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             return windowScene?.interfaceOrientation
         }
         return UIApplication.shared.statusBarOrientation
@@ -82,7 +82,7 @@ final class ScreenOrientationController: GeckoScreenOrientationDelegate {
         
         rejectPendingOrientationRequest()
         
-        if #available(iOS 16.0, *) {
+        if reynardIsAtLeastIOS(16) {
             guard let windowScene else {
                 completion(.notSupported)
                 return
@@ -129,7 +129,7 @@ final class ScreenOrientationController: GeckoScreenOrientationDelegate {
     func unlockScreenOrientation() {
         rejectPendingOrientationRequest()
         lockedOrientations = nil
-        if #available(iOS 16.0, *) {
+        if reynardIsAtLeastIOS(16) {
             viewController.setNeedsUpdateOfSupportedInterfaceOrientations()
         }
         restorePreFullscreenOrientationIfNeeded()
@@ -193,7 +193,7 @@ final class ScreenOrientationController: GeckoScreenOrientationDelegate {
         self.pendingOrientationRequest = nil
         if result != .success {
             lockedOrientations = nil
-            if #available(iOS 16.0, *) {
+            if reynardIsAtLeastIOS(16) {
                 viewController.setNeedsUpdateOfSupportedInterfaceOrientations()
             }
         }
@@ -258,7 +258,7 @@ final class ScreenOrientationController: GeckoScreenOrientationDelegate {
             return
         }
         
-        if #available(iOS 16.0, *) {
+        if reynardIsAtLeastIOS(16) {
             guard let windowScene else {
                 return
             }

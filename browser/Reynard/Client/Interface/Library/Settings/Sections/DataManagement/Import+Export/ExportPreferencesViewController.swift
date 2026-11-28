@@ -172,7 +172,7 @@ final class ExportPreferencesViewController: SettingsTableViewController {
     
     private func chooseFolder() {
         let picker: UIDocumentPickerViewController
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
         } else {
             picker = UIDocumentPickerViewController(documentTypes: [kUTTypeFolder as String], in: .open)

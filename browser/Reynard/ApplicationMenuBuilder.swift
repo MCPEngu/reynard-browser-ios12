@@ -15,7 +15,7 @@ enum ApplicationMenuBuilder {
         modifierFlags: UIKeyModifierFlags,
         propertyList: Any? = nil
     ) -> UIKeyCommand {
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             return UIKeyCommand(
                 title: title,
                 action: action,
@@ -210,7 +210,7 @@ enum ApplicationMenuBuilder {
             ),
         ]
         
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             tabCyclingCommands.forEach { $0.wantsPriorityOverSystemBehavior = true }
         }
         
@@ -256,7 +256,7 @@ enum ApplicationMenuBuilder {
         builder.remove(menu: .find)
         builder.remove(menu: .textSize)
         
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             builder.remove(menu: .sidebar)
         }
         

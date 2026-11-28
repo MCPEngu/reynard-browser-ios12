@@ -10,15 +10,15 @@ import UIKit
 final class PageZoomActionBar: UIView {
     private enum UX {
         static var controlsHeight: CGFloat {
-            if #available(iOS 26.0, *) { return 48 }
+            if reynardIsAtLeastIOS(26) { return 48 }
             return 38
         }
         static var controlsWidth: CGFloat {
-            if #available(iOS 26.0, *) { return 222 }
+            if reynardIsAtLeastIOS(26) { return 222 }
             return 184
         }
         static var controlButtonWidth: CGFloat {
-            if #available(iOS 26.0, *) { return (controlsWidth - separatorWidth * 2) / 3 }
+            if reynardIsAtLeastIOS(26) { return (controlsWidth - separatorWidth * 2) / 3 }
             return 55
         }
         static let separatorWidth: CGFloat = 1
@@ -120,7 +120,7 @@ final class PageZoomActionBar: UIView {
     }
     
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        if #available(iOS 26.0, *), !controlsShadowView.frame.contains(point) { return nil }
+        if reynardIsAtLeastIOS(26), !controlsShadowView.frame.contains(point) { return nil }
         return super.hitTest(point, with: event)
     }
     
@@ -177,7 +177,7 @@ final class PageZoomActionBar: UIView {
     }
     
     private func animatePillTap() {
-        guard #available(iOS 26.0, *), !UIAccessibility.isReduceMotionEnabled else { return }
+        guard reynardIsAtLeastIOS(26), !UIAccessibility.isReduceMotionEnabled else { return }
         UIView.animate(
             withDuration: UX.animationDuration,
             delay: 0,
@@ -203,7 +203,7 @@ final class PageZoomActionBar: UIView {
     private func configureAppearance() {
         translatesAutoresizingMaskIntoConstraints = false
         backgroundColor = .clear
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             backgroundView.isHidden = true
             setModernContentHidden(false)
             controlsBackground.contentView.backgroundColor = .clear

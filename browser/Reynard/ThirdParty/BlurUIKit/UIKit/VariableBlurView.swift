@@ -134,7 +134,7 @@ public class VariableBlurView: UIView {
         addSubview(blurEffectView)
         
         // On iOS 17+, use the modern trait change registration
-        if #available(iOS 17, *) {
+        if reynardIsAtLeastIOS(17) {
             registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: VariableBlurView, _: UITraitCollection) in
                 self.setNeedsLayout()
             }
@@ -166,7 +166,7 @@ public class VariableBlurView: UIView {
     public override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         // On iOS 17+, trait changes are handled via registerForTraitChanges in commonInit()
-        if #unavailable(iOS 17) {
+        if !reynardIsAtLeastIOS(17) {
             setNeedsLayout()
         }
     }

@@ -78,10 +78,10 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
         tableView.delegate = self
         tableView.keyboardDismissMode = .interactive
         tableView.separatorStyle = .singleLine
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             tableView.selectionFollowsFocus = false
         }
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             tableView.sectionHeaderTopPadding = UX.sectionHeaderTopPadding
         }
         return tableView
@@ -105,7 +105,7 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
         self.folderID = folderID
         self.store = store
         self.startsEditing = startsEditing
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             showsNavigationMenu = folderID == nil
         } else {
             showsNavigationMenu = false
@@ -550,8 +550,8 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
             return
         }
         
-        if #available(iOS 13.0, *) {
-            if #unavailable(iOS 14.0) {
+        if reynardIsAtLeastIOS(13) {
+            if !reynardIsAtLeastIOS(14) {
                 LibrarySharedUtils.presentLegacyContextMenu(from: bookmarkMenuButton)
             }
         } else {
@@ -572,7 +572,7 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
             bookmarkMenuItem.image = UIImage(named: symbolName)
             bookmarkMenuItem.tintColor = .label
             
-            if #available(iOS 14.0, *) {
+            if reynardIsAtLeastIOS(14) {
                 bookmarkMenuItem.menu = isEditing ? nil : makeBookmarkMenu()
                 bookmarkMenuItem.target = isEditing ? self : nil
                 bookmarkMenuItem.action = isEditing ? #selector(didTapBookmarkMenu) : nil
@@ -583,7 +583,7 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
         
         bookmarkMenuButton.setIcon(named: symbolName)
         
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             bookmarkMenuButton.menu = isEditing ? nil : makeBookmarkMenu()
             bookmarkMenuButton.showsMenuAsPrimaryAction = !isEditing
         }
@@ -637,7 +637,7 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
             }
         )
         
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             menu.subtitle = sortOptions.first { $0.order == selectedOrder }?.title
         }
         
@@ -840,8 +840,8 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
         } else {
             headerView.addSubview(bookmarkMenuButton)
             bookmarkMenuButton.translatesAutoresizingMaskIntoConstraints = false
-            if #available(iOS 13.0, *) {
-                if #unavailable(iOS 14.0) {
+            if reynardIsAtLeastIOS(13) {
+                if !reynardIsAtLeastIOS(14) {
                     let delegate = LibraryLegacyMenuDelegate { [weak self] in
                         guard let self, !self.isEditing else {
                             return nil

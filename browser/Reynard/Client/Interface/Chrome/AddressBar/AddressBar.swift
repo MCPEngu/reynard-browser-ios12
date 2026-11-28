@@ -191,12 +191,12 @@ final class AddressBar: UIView {
     
     private let leadingButton: AddressBarButton = {
         let button = AddressBarButton(type: .system)
-        if #available(iOS 13.4, *) {
+        if reynardIsAtLeastIOS(13, 4) {
             button.isPointerInteractionEnabled = true
         }
         button.translatesAutoresizingMaskIntoConstraints = false
         button.tintColor = .secondaryLabel
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             button.showsMenuAsPrimaryAction = true
         }
         button.isUserInteractionEnabled = false
@@ -205,7 +205,7 @@ final class AddressBar: UIView {
     
     private let trailingButton: AddressBarButton = {
         let button = AddressBarButton(type: .system)
-        if #available(iOS 13.4, *) {
+        if reynardIsAtLeastIOS(13, 4) {
             button.isPointerInteractionEnabled = true
         }
         button.translatesAutoresizingMaskIntoConstraints = false
@@ -217,14 +217,14 @@ final class AddressBar: UIView {
     
     private let secondaryTrailingButton: AddressBarButton = {
         let button = AddressBarButton(type: .system)
-        if #available(iOS 13.4, *) {
+        if reynardIsAtLeastIOS(13, 4) {
             button.isPointerInteractionEnabled = true
         }
         button.translatesAutoresizingMaskIntoConstraints = false
         button.tintColor = .systemBlue
         button.alpha = 0
         button.isUserInteractionEnabled = false
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             button.showsMenuAsPrimaryAction = true
         }
         return button
@@ -372,7 +372,7 @@ final class AddressBar: UIView {
             }
             self.searchDelegate?.addressBarDidTapDismiss(self)
         }
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             secondaryTrailingButton.setMenuProvider { [weak self] in
                 guard let self,
                       let state = self.delegate?.addressBarAudioMenuState(self) else {
@@ -425,7 +425,7 @@ final class AddressBar: UIView {
     func updateMenu(url: String?, usesDesktopWebsite: Bool?, readerMode: ReaderModeState) {
         isReaderActive = readerMode.isActive
         let addonItems = delegate?.addressBarAddonItems(self) ?? []
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             addonsMenu = AddressBarMenu.makeMenu(
                 selectedURL: url,
                 usesDesktopWebsite: usesDesktopWebsite,
@@ -807,7 +807,7 @@ final class AddressBar: UIView {
         tapGesture.cancelsTouchesInView = true
         tapGesture.delegate = self
         addGestureRecognizer(tapGesture)
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             addressBarContent.addInteraction(UIContextMenuInteraction(delegate: self))
         } else {
             let longPress = UILongPressGestureRecognizer(target: self, action: #selector(handleLegacyAddressBarLongPress(_:)))
@@ -967,7 +967,7 @@ final class AddressBar: UIView {
         guard state != .hidden else {
             leadingButton.isHidden = true
             leadingButton.setImage(nil, for: .normal)
-            if #available(iOS 13.0, *) {
+            if reynardIsAtLeastIOS(13) {
                 leadingButton.setMenuPreservingPresentation(nil)
             }
             leadingButton.isUserInteractionEnabled = false
@@ -978,14 +978,14 @@ final class AddressBar: UIView {
         if state == .search {
             leadingButton.tintColor = .secondaryLabel
             leadingButton.setImage(UIImage(named: "reynard.magnifyingglass"), for: .normal)
-            if #available(iOS 13.0, *) {
+            if reynardIsAtLeastIOS(13) {
                 leadingButton.setMenuPreservingPresentation(nil)
             }
             leadingButton.isUserInteractionEnabled = false
             return
         }
         
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             if state == .disabled {
                 leadingButton.tintColor = .secondaryLabel
                 leadingButton.setImage(UIImage(named: "reynard.list.bullet.below.rectangle"), for: .normal)
@@ -996,7 +996,7 @@ final class AddressBar: UIView {
             
             leadingButton.tintColor = .label
             leadingButton.setImage(UIImage(named: isReaderActive ? "reynard.text.page" : "reynard.list.bullet.below.rectangle"), for: .normal)
-            if #available(iOS 14.0, *) {
+            if reynardIsAtLeastIOS(14) {
                 leadingButton.showsMenuAsPrimaryAction = !isReaderActive
             }
             leadingButton.setMenuPreservingPresentation(isReaderActive ? nil : addonsMenu)
@@ -1050,7 +1050,7 @@ final class AddressBar: UIView {
         }
         let imageName = state == .muted ? "reynard.speaker.slash.fill" : "reynard.speaker.wave.2.fill"
         let image: UIImage?
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             image = UIImage(named: imageName)?.applyingSymbolConfiguration(
                 secondaryTrailingButton.preferredSymbolConfigurationForImage(in: .normal) ?? UIImage.SymbolConfiguration.unspecified
             )
@@ -1514,7 +1514,7 @@ extension AddressBar: UIContextMenuInteractionDelegate {
         
         let url = delegate?.addressBarShareableURL(self)
         let menuState = PasteAndGoMenuState()
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             detectPasteAndGoAvailability { [weak self, weak interaction] isAvailable in
                 menuState.isAvailable = isAvailable
                 guard isAvailable, menuState.menuWasReturned else {

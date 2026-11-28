@@ -255,7 +255,7 @@ final class ImportPreferencesViewController: SettingsTableViewController {
     
     private func chooseFile() {
         let picker: UIDocumentPickerViewController
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json, .html, .zip], asCopy: true)
         } else {
             picker = UIDocumentPickerViewController(

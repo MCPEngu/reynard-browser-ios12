@@ -385,7 +385,7 @@ final class BrowserPreferences {
                 case .light:
                     return .light
                 case .system:
-                    if #available(iOS 13.0, *) {
+                    if reynardIsAtLeastIOS(13) {
                         let style = UIApplication.shared.connectedScenes
                             .compactMap { $0 as? UIWindowScene }
                             .flatMap(\.windows)

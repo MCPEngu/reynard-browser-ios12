@@ -237,7 +237,7 @@ final class UpdateReleaseNotesCell: UITableViewCell, UITextViewDelegate {
     }
     
     private func parseInlineMarkdown(_ text: String, defaultFont: UIFont) -> NSAttributedString {
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnly)
             if let attributedString = try? AttributedString(markdown: text, options: options) {
                 let nsAttributedString = NSMutableAttributedString(attributedString)

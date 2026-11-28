@@ -9,7 +9,7 @@ import UIKit
 
 enum Haptics {
     private static let impactGenerator: UIImpactFeedbackGenerator = {
-        if #available(iOS 13.0, *) {
+        if reynardIsAtLeastIOS(13) {
             return UIImpactFeedbackGenerator(style: .rigid)
         }
         return UIImpactFeedbackGenerator(style: .medium)

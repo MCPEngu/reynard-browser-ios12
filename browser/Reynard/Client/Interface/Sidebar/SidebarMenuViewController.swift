@@ -33,7 +33,7 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     
     private lazy var collectionView: UICollectionView = {
         let layout: UICollectionViewLayout
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             var configuration = UICollectionLayoutListConfiguration(appearance: .sidebar)
             configuration.backgroundColor = .systemGray6
             layout = UICollectionViewCompositionalLayout.list(using: configuration)
@@ -48,7 +48,7 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
         view.translatesAutoresizingMaskIntoConstraints = false
         view.backgroundColor = .systemGray6
         view.delegate = self
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             view.selectionFollowsFocus = false
         }
         return view
@@ -118,7 +118,7 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         let section: LibrarySection?
-        if #available(iOS 14.0, *), let dataSource {
+        if reynardIsAtLeastIOS(14), let dataSource {
             section = dataSource.itemIdentifier(for: indexPath)
         } else {
             section = indexPath.item < LibrarySection.allCases.count ? LibrarySection.allCases[indexPath.item] : nil
@@ -149,7 +149,7 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
         shownSection = section
         
         let indexPath: IndexPath?
-        if #available(iOS 14.0, *), let dataSource {
+        if reynardIsAtLeastIOS(14), let dataSource {
             indexPath = dataSource.indexPath(for: section)
         } else if let idx = LibrarySection.allCases.firstIndex(of: section) {
             indexPath = IndexPath(item: idx, section: 0)
@@ -257,7 +257,7 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     }
     
     private var standaloneSidebarButtonLeadingSpace: CGFloat {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             let layoutInsets = view.directionalEdgeInsets(for: .safeArea(cornerAdaptation: .horizontal))
             let safeAreaLeadingInset = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
             ? view.safeAreaInsets.right
@@ -307,7 +307,7 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     }
     
     private func configureDataSource() {
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             let cellRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, LibrarySection> { cell, _, section in
                 var content = cell.defaultContentConfiguration()
                 content.text = section.title
@@ -327,7 +327,7 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     }
     
     private func applySnapshot() {
-        if #available(iOS 14.0, *), let dataSource {
+        if reynardIsAtLeastIOS(14), let dataSource {
             var snapshot = NSDiffableDataSourceSnapshot<String, LibrarySection>()
             snapshot.appendSections([mainSection])
             snapshot.appendItems(LibrarySection.allCases, toSection: mainSection)

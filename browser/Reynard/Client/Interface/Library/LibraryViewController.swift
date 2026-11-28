@@ -152,7 +152,7 @@ final class LibraryViewController: UITabBarController, UITabBarControllerDelegat
     }
     
     private var selectedSectionHasNavigationAction: Bool {
-        guard #available(iOS 26.0, *),
+        guard reynardIsAtLeastIOS(26),
               let selectedTag = viewControllers?[safe: selectedIndex]?.tabBarItem.tag else {
             return false
         }
@@ -167,7 +167,7 @@ final class LibraryViewController: UITabBarController, UITabBarControllerDelegat
     }
     
     private func makeCloseButton() -> UIBarButtonItem {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             let button = UIBarButtonItem(
                 barButtonSystemItem: .close,
                 target: self,

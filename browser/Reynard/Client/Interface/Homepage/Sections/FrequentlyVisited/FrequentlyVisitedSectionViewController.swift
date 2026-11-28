@@ -263,7 +263,7 @@ final class FrequentlyVisitedSectionViewController: UIViewController {
             cardView.tag = index
             cardView.configure(site: site, metadata: metadata(for: site))
             cardView.addTarget(self, action: #selector(handleCardTap(_:)), for: .touchUpInside)
-            if #available(iOS 13.0, *) {
+            if reynardIsAtLeastIOS(13) {
                 cardView.addInteraction(UIContextMenuInteraction(delegate: self))
             }
             cardStackView.addArrangedSubview(cardView)

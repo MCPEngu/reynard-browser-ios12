@@ -411,8 +411,8 @@ final class SiteSettingsViewController: UITableViewController, UINavigationContr
             return
         }
         
-        if #available(iOS 14.0, *) {
-            if #available(iOS 17.4, *),
+        if reynardIsAtLeastIOS(14) {
+            if reynardIsAtLeastIOS(17, 4),
                let cell = tableView.cellForRow(at: indexPath),
                let button = cell.accessoryView as? UIButton {
                 button.performPrimaryAction()
@@ -435,8 +435,8 @@ final class SiteSettingsViewController: UITableViewController, UINavigationContr
             return
         }
         
-        if #available(iOS 14.0, *) {
-            if #available(iOS 17.4, *),
+        if reynardIsAtLeastIOS(14) {
+            if reynardIsAtLeastIOS(17, 4),
                let cell = tableView.cellForRow(at: indexPath),
                let button = cell.accessoryView as? UIButton {
                 button.performPrimaryAction()
@@ -760,7 +760,7 @@ final class SiteSettingsViewController: UITableViewController, UINavigationContr
         selectedIndex: Int,
         onSelect: @escaping (Int) -> Void
     ) {
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             cell.detailTextLabel?.text = nil
             cell.accessoryView = menuButton(titles: titles, selectedIndex: selectedIndex, onSelect: onSelect)
             cell.accessoryType = .none
@@ -783,7 +783,7 @@ final class SiteSettingsViewController: UITableViewController, UINavigationContr
         button.semanticContentAttribute = .forceRightToLeft
         button.contentHorizontalAlignment = .trailing
         button.showsMenuAsPrimaryAction = true
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             button.changesSelectionAsPrimaryAction = true
         }
         button.menu = menu(titles: titles, selectedIndex: selectedIndex, onSelect: onSelect)
@@ -803,7 +803,7 @@ final class SiteSettingsViewController: UITableViewController, UINavigationContr
             }
         }
         
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             return UIMenu(title: "", options: .singleSelection, children: actions)
         }
         return UIMenu(title: "", children: actions)

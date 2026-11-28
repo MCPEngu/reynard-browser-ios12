@@ -60,7 +60,7 @@ final class AddressBarButton: UIButton {
         contentVerticalAlignment = .fill
         contentEdgeInsets = .zero
         reynardSetPreferredSymbolConfiguration(pointSize: UX.addressBarButtonSymbolPointSize, weight: .regular)
-        if #available(iOS 13.4, *) {
+        if reynardIsAtLeastIOS(13, 4) {
             pointerStyleProvider = { button, _, _ in
                 let diameter = UX.addressBarButtonPointerHighlightDiameter
                 let frame = CGRect(
@@ -75,8 +75,8 @@ final class AddressBarButton: UIButton {
                 )
             }
         }
-        if #available(iOS 13.0, *) {
-            if #unavailable(iOS 14.0) {
+        if reynardIsAtLeastIOS(13) {
+            if !reynardIsAtLeastIOS(14) {
                 let delegate = LegacyContextMenuDelegate(owner: self)
                 addInteraction(UIContextMenuInteraction(delegate: delegate))
                 legacyMenuDelegate = delegate
@@ -109,7 +109,7 @@ final class AddressBarButton: UIButton {
     @available(iOS 13.0, *)
     func setMenuPreservingPresentation(_ menu: UIMenu?) {
         legacyMenuDelegate?.menu = menu
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             if isMenuVisible {
                 pendingMenuAfterDismissal = menu
                 return
@@ -125,7 +125,7 @@ final class AddressBarButton: UIButton {
     func setMenuProvider(_ provider: @escaping () -> UIMenu?) {
         menuProvider = provider
         legacyMenuDelegate?.menuProvider = provider
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             menu = makeDeferredMenu()
         }
     }
@@ -164,11 +164,11 @@ final class AddressBarButton: UIButton {
                 return
             }
             
-            if #available(iOS 14.0, *),
+            if reynardIsAtLeastIOS(14),
                let pendingMenuAfterDismissal {
                 self.menu = pendingMenuAfterDismissal
                 self.pendingMenuAfterDismissal = nil
-            } else if #available(iOS 14.0, *), self.menuProvider != nil {
+            } else if reynardIsAtLeastIOS(14), self.menuProvider != nil {
                 self.menu = self.makeDeferredMenu()
             }
             

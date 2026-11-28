@@ -25,7 +25,7 @@ extension FilePicker {
     }
     
     private func documentPicker() -> UIDocumentPickerViewController {
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             if mode == .folder {
                 return UIDocumentPickerViewController(
                     forOpeningContentTypes: [UTType.folder],

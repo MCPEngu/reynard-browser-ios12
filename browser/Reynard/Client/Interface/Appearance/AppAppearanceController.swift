@@ -9,7 +9,7 @@ import UIKit
 
 enum AppAppearanceController {
     static func apply(_ appearance: AppAppearance) {
-        guard #available(iOS 13.0, *) else {
+        guard reynardIsAtLeastIOS(13) else {
             return
         }
         UIApplication.shared.connectedScenes

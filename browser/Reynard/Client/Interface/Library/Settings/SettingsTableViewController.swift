@@ -32,11 +32,11 @@ class SettingsTableViewController: UITableViewController {
     private func configureTableView() {
         tableView.alwaysBounceVertical = true
         tableView.keyboardDismissMode = .interactive
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             tableView.selectionFollowsFocus = false
         }
         
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             tableView.sectionHeaderTopPadding = UX.sectionHeaderTopPadding
         }
     }

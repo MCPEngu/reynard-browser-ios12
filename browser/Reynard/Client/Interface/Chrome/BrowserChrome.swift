@@ -14,7 +14,7 @@ final class BrowserChrome: UIView, UIGestureRecognizerDelegate {
         static let actionBarSpacing: CGFloat = 0
         static let actionBarFlyOutDuration: TimeInterval = 0.18
         static var actionBarFadeDuration: TimeInterval {
-            if #available(iOS 26.0, *) { return 0.05 }
+            if reynardIsAtLeastIOS(26) { return 0.05 }
             return 0.12
         }
         static let minimizedToolbarContentHeight: CGFloat = 24
@@ -304,7 +304,7 @@ final class BrowserChrome: UIView, UIGestureRecognizerDelegate {
         modernActionBarDismissalID = nil
         let wasShowingFindInPage = actionBar.isShowingFindInPage
         actionBar.setItem(item)
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             pageZoomDismissView.isHidden = item != .pageZoom
         }
         if wasShowingFindInPage != actionBar.isShowingFindInPage {
@@ -316,7 +316,7 @@ final class BrowserChrome: UIView, UIGestureRecognizerDelegate {
     func dismissActionBar(animated: Bool) {
         pageZoomDismissView.isHidden = true
         guard !actionBar.isHidden else { return }
-        if #available(iOS 26.0, *), animated,
+        if reynardIsAtLeastIOS(26), animated,
            actionBar.item == .pageZoom || actionBar.isShowingFindInPage {
             guard modernActionBarDismissalID == nil else { return }
             

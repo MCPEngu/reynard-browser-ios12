@@ -264,7 +264,7 @@ final class AddressBarGestures: NSObject {
         let leadingButton = AddressBarButton(type: .system)
         leadingButton.translatesAutoresizingMaskIntoConstraints = false
         leadingButton.tintColor = tab.url != nil ? .label : .secondaryLabel
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             leadingButton.showsMenuAsPrimaryAction = true
         }
         leadingButton.isUserInteractionEnabled = false

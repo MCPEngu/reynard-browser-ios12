@@ -68,7 +68,7 @@ final class ToolbarButton: UIButton {
     init(buttonType: ButtonType, target: AnyObject, action: Selector) {
         toolbarButtonType = buttonType
         super.init(frame: .zero)
-        if #available(iOS 13.4, *) {
+        if reynardIsAtLeastIOS(13, 4) {
             isPointerInteractionEnabled = true
             pointerStyleProvider = { _, proposedEffect, _ in
                 let preview = proposedEffect.preview
@@ -207,7 +207,7 @@ final class ToolbarButton: UIButton {
     }
     
     private func playDownloadBounceAnimation() {
-        if #available(iOS 17.0, *) {
+        if reynardIsAtLeastIOS(17) {
             downloadIconView.reynardAddDiscreteSymbolEffect(.bounce)
         }
     }

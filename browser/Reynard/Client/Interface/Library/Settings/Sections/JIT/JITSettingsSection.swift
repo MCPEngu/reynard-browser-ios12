@@ -26,14 +26,14 @@ final class JITSettingsSection: NSObject {
     }
 
     private var shouldUseTrollStore: Bool {
-        if #available(iOS 17.0, *) {
-            if #unavailable(iOS 17.0.1) {
+        if reynardIsAtLeastIOS(17) {
+            if !reynardIsAtLeastIOS(17, 0, 1) {
                 return !hasEntitledJIT
             }
         }
 
-        if #available(iOS 14.0, *) {
-            if #unavailable(iOS 16.7) {
+        if reynardIsAtLeastIOS(14) {
+            if !reynardIsAtLeastIOS(16, 7) {
                 return !hasEntitledJIT
             }
         }
@@ -70,7 +70,7 @@ final class JITSettingsSection: NSObject {
         case .importPairingFile:
             let cell = SettingsViewUtils.actionCell(title: NSLocalizedString("Import Pairing File…", comment: ""), tintColor: tintColor)
             
-            if #unavailable(iOS 17.4) {
+            if !reynardIsAtLeastIOS(17, 4) {
                 cell.textLabel?.textColor = .secondaryLabel
                 cell.selectionStyle = .none
                 cell.isUserInteractionEnabled = false
@@ -95,7 +95,7 @@ final class JITSettingsSection: NSObject {
         }
         stackView.addArrangedSubview(performanceDetailLabel())
         
-        if #unavailable(iOS 17.4) {
+        if !reynardIsAtLeastIOS(17, 4) {
             stackView.addArrangedSubview(unsupportedVersionWarningLabel())
         }
 
@@ -139,7 +139,7 @@ final class JITSettingsSection: NSObject {
     
     private func choosePairingFile(from viewController: UIViewController) {
         let picker: UIDocumentPickerViewController
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             picker = UIDocumentPickerViewController(forOpeningContentTypes: allowedPairingFileTypes(), asCopy: true)
         } else {
             picker = UIDocumentPickerViewController(documentTypes: allowedPairingDocumentTypeIdentifiers(), in: .import)

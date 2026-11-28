@@ -232,7 +232,7 @@ final class AddonPermissionPromptViewController: UITableViewController {
     private func configureNavigationItem() {
         navigationItem.largeTitleDisplayMode = .never
         
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             navigationItem.rightBarButtonItems = [
                 UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(dismissModal))
             ]

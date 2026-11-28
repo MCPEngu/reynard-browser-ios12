@@ -90,7 +90,7 @@ final class TabBarCell: UICollectionViewCell {
     
     private let closeButton: UIButton = {
         let button = UIButton(type: .system)
-        if #available(iOS 13.4, *) {
+        if reynardIsAtLeastIOS(13, 4) {
             button.isPointerInteractionEnabled = true
             button.pointerStyleProvider = { button, _, _ in
                 let diameter = UX.tabCloseButtonPointerHighlightDiameter

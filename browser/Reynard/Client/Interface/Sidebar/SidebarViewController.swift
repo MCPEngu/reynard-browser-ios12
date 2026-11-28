@@ -32,7 +32,7 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
         guard sidebarVisible else {
             return true
         }
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             return usesOverlaySplitBehavior
         }
         return false
@@ -67,7 +67,7 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
     
     init(contentController: SidebarContentController) {
         self.contentController = contentController
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             super.init(style: .doubleColumn)
         } else {
             super.init(nibName: nil, bundle: nil)
@@ -95,7 +95,7 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
     
     func setVisible(_ visible: Bool) {
         sidebarVisible = visible
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             updateSplitBehavior()
             if visible {
                 show(.primary)
@@ -222,14 +222,14 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
     private func configureSplitView() {
         delegate = self
         presentsWithGesture = false
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             preferredDisplayMode = .secondaryOnly
             preferredSplitBehavior = .tile
             preferredPrimaryColumnWidth = UX.preferredPrimaryWidth
             minimumPrimaryColumnWidth = UX.minimumPrimaryWidth
             maximumPrimaryColumnWidth = UX.maximumPrimaryWidth
             showsSecondaryOnlyButton = false
-            if #available(iOS 14.5, *) {
+            if reynardIsAtLeastIOS(14, 5) {
                 displayModeButtonVisibility = .never
             }
             setViewController(primaryNavigationController, for: .primary)
@@ -280,7 +280,7 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
     }
     
     private func updateSplitBehavior() {
-        guard #available(iOS 14.0, *) else {
+        guard reynardIsAtLeastIOS(14) else {
             return
         }
         

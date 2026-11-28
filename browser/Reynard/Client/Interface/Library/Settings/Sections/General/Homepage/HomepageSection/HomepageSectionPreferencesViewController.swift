@@ -259,7 +259,7 @@ final class HomepageSectionPreferencesViewController: SettingsTableViewControlle
     }
     
     private func configureCountPickerCell(_ cell: UITableViewCell) {
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             cell.detailTextLabel?.text = nil
             cell.accessoryView = countMenuButton()
             cell.accessoryType = .none
@@ -271,8 +271,8 @@ final class HomepageSectionPreferencesViewController: SettingsTableViewControlle
     }
     
     private func handleCountSelection(at indexPath: IndexPath) {
-        if #available(iOS 14.0, *) {
-            if #available(iOS 17.4, *),
+        if reynardIsAtLeastIOS(14) {
+            if reynardIsAtLeastIOS(17, 4),
                let cell = tableView.cellForRow(at: indexPath),
                let button = cell.accessoryView as? UIButton {
                 button.performPrimaryAction()
@@ -321,7 +321,7 @@ final class HomepageSectionPreferencesViewController: SettingsTableViewControlle
         button.semanticContentAttribute = .forceRightToLeft
         button.contentHorizontalAlignment = .trailing
         button.showsMenuAsPrimaryAction = true
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             button.changesSelectionAsPrimaryAction = true
         }
         button.menu = countMenu()
@@ -337,7 +337,7 @@ final class HomepageSectionPreferencesViewController: SettingsTableViewControlle
             }
         }
         
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             return UIMenu(title: "", options: .singleSelection, children: actions)
         }
         return UIMenu(title: "", children: actions)

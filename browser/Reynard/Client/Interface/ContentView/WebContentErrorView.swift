@@ -68,7 +68,7 @@ final class WebContentErrorView: UIView, UITextViewDelegate {
     override func layoutSubviews() {
         super.layoutSubviews()
         
-        guard #unavailable(iOS 26.0) else {
+        guard !reynardIsAtLeastIOS(26) else {
             return
         }
         
@@ -129,7 +129,7 @@ final class WebContentErrorView: UIView, UITextViewDelegate {
             let isPrimary = button === primaryButton || button === advancedBackButton
             button.tintColor = .label
             
-            if #available(iOS 26.0, *) {
+            if reynardIsAtLeastIOS(26) {
                 var configuration = isPrimary
                 ? UIButton.Configuration.prominentGlass()
                 : UIButton.Configuration.glass()

@@ -24,7 +24,7 @@ final class NewBookmarkFolderViewController: UIViewController, UITableViewDataSo
         tableView.dataSource = self
         tableView.delegate = self
         tableView.separatorStyle = .singleLine
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             tableView.sectionHeaderTopPadding = UX.sectionHeaderTopPadding
         }
         return tableView
@@ -63,7 +63,7 @@ final class NewBookmarkFolderViewController: UIViewController, UITableViewDataSo
         view.backgroundColor = .systemGroupedBackground
         navigationItem.largeTitleDisplayMode = .never
         
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(cancel))
             navigationItem.leftBarButtonItem?.tintColor = .label
             navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(createFolder))

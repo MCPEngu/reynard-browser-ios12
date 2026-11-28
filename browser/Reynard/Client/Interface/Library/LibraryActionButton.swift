@@ -38,7 +38,7 @@ final class LibraryActionButton: UIButton {
     override func layoutSubviews() {
         super.layoutSubviews()
         
-        guard #unavailable(iOS 26.0) else {
+        guard !reynardIsAtLeastIOS(26) else {
             return
         }
         
@@ -48,7 +48,7 @@ final class LibraryActionButton: UIButton {
     // MARK: - Updates
     
     func setIcon(named iconName: String) {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             var configuration = UIButton.Configuration.glass()
             configuration.image = UIImage(named: iconName)
             configuration.baseForegroundColor = .label
@@ -78,7 +78,7 @@ final class LibraryActionButton: UIButton {
     }
     
     static func makeSheetCloseButton(target: AnyObject, action: Selector) -> UIBarButtonItem {
-        if #available(iOS 26.0, *) {
+        if reynardIsAtLeastIOS(26) {
             let item = UIBarButtonItem(barButtonSystemItem: .cancel, target: target, action: action)
             item.tintColor = .label
             return item

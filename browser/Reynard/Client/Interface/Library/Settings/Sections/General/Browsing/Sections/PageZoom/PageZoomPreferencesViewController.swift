@@ -159,7 +159,7 @@ final class PageZoomPreferencesViewController: SettingsTableViewController {
     }
     
     private func configureZoomPickerCell(_ cell: UITableViewCell, mode: PageZoomLevelPreferencesViewController.Mode) {
-        if #available(iOS 14.0, *) {
+        if reynardIsAtLeastIOS(14) {
             cell.detailTextLabel?.text = nil
             cell.accessoryView = pageZoomMenuButton(for: mode)
             cell.accessoryType = .none
@@ -171,8 +171,8 @@ final class PageZoomPreferencesViewController: SettingsTableViewController {
     }
     
     private func handlePageZoomSelection(at indexPath: IndexPath, mode: PageZoomLevelPreferencesViewController.Mode) {
-        if #available(iOS 14.0, *) {
-            if #available(iOS 17.4, *),
+        if reynardIsAtLeastIOS(14) {
+            if reynardIsAtLeastIOS(17, 4),
                let cell = tableView.cellForRow(at: indexPath),
                let button = cell.accessoryView as? UIButton {
                 button.performPrimaryAction()
@@ -229,7 +229,7 @@ final class PageZoomPreferencesViewController: SettingsTableViewController {
         button.semanticContentAttribute = .forceRightToLeft
         button.contentHorizontalAlignment = .trailing
         button.showsMenuAsPrimaryAction = true
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             button.changesSelectionAsPrimaryAction = true
         }
         button.menu = pageZoomMenu(for: mode)
@@ -246,7 +246,7 @@ final class PageZoomPreferencesViewController: SettingsTableViewController {
             }
         }
         
-        if #available(iOS 15.0, *) {
+        if reynardIsAtLeastIOS(15) {
             return UIMenu(title: "", options: .singleSelection, children: actions)
         }
         return UIMenu(title: "", children: actions)

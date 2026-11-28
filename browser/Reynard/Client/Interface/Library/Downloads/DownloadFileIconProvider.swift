@@ -88,7 +88,7 @@ final class DownloadFileIconProvider {
             representationTypes: representationTypes
         )
         request.iconMode = true
-        if #available(iOS 14.0, *),
+        if reynardIsAtLeastIOS(14),
            let contentTypeIdentifier,
            let contentType = UTType(contentTypeIdentifier) {
             request.contentType = contentType

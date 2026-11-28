@@ -36,7 +36,7 @@ final class ColorPicker: NSObject, UIPopoverPresentationControllerDelegate {
             return
         }
         
-        guard #available(iOS 14.0, *) else {
+        guard reynardIsAtLeastIOS(14) else {
             // iOS 13 has no system color picker; keep the existing color.
             finish(initialColor.toHexString())
             return
@@ -69,7 +69,7 @@ final class ColorPicker: NSObject, UIPopoverPresentationControllerDelegate {
     }
     
     func presentationControllerWillDismiss(_ presentationController: UIPresentationController) {
-        guard #available(iOS 14.0, *),
+        guard reynardIsAtLeastIOS(14),
               let controller = presentationController.presentedViewController as? UIColorPickerViewController else { return }
         finish(controller.selectedColor.toHexString())
     }

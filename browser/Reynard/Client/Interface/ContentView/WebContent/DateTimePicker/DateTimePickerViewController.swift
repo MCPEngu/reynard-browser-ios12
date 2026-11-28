@@ -49,7 +49,7 @@ final class DateTimePickerViewController: UIViewController {
     
     private func configureDatePicker() {
         datePicker.datePickerMode = pickerMode
-        if #available(iOS 13.4, *) {
+        if reynardIsAtLeastIOS(13, 4) {
             datePicker.preferredDatePickerStyle = .wheels
         }
         datePicker.date = date
