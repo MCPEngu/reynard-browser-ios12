@@ -215,7 +215,12 @@ jobs:
         run: ./tools/release/build-app.sh --no-signing ${{ inputs.nightly && '--nightly' || '' }}
 
       - name: Create Jailbroken DEB
-        run: ./tools/release/create-deb.sh
+        run: |
+          CONC="dist/Reynard.xcarchive/Products/Applications/Reynard.app/Frameworks/libswift_Concurrency.dylib"
+          ls -la "$CONC"
+          otool -l "$CONC" | grep -A 4 -E 'LC_BUILD_VERSION|LC_VERSION_MIN' || true
+          codesign -dv "$CONC" 2>&1 || true
+          ./tools/release/create-deb.sh --keep-swift-concurrency
 
       - name: Upload Jailbroken DEB
         uses: actions/upload-artifact@v4

@@ -143,6 +143,61 @@ else
 	cp "$DEST_APP/jb_ptrace_jit" "$STAGE_DIR/usr/libexec/reynard_ptrace_jit"
 	chmod 0755 "$STAGE_DIR/usr/libexec/reynard_ptrace_jit"
 
+	# Chimera jailbreakd preflight only walks LC_LOAD_DYLIB (0x0C) and skips LC_LOAD_WEAK_DYLIB (0x80000018).
+	# Promote @rpath/libswift_Concurrency.dylib to LC_LOAD_DYLIB so AMFI trusts it automatically on every launch.
+	python3 - \
+		"$DEST_APP/Reynard" \
+		"$DEST_APP/Frameworks/GeckoView.framework/GeckoView" \
+		"$DEST_APP/PlugIns/Reynard Helper.appex/Reynard Helper" \
+		"$DEST_APP/PlugIns/OpenIn.appex/OpenIn" <<'PY'
+import os, struct, sys
+
+LC_LOAD_DYLIB = 0x0000000C
+LC_LOAD_WEAK_DYLIB = 0x80000018
+TARGET_DYLIB = b"@rpath/libswift_Concurrency.dylib"
+
+for path in sys.argv[1:]:
+    if not os.path.isfile(path):
+        continue
+    with open(path, "r+b") as fh:
+        data = bytearray(fh.read())
+        magic = struct.unpack_from("<I", data, 0)[0]
+        if magic != 0xFEEDFACF:
+            continue
+        ncmds = struct.unpack_from("<I", data, 16)[0]
+        off = 32
+        patched = 0
+        for _ in range(ncmds):
+            cmd, cmdsize = struct.unpack_from("<II", data, off)
+            if cmd == LC_LOAD_WEAK_DYLIB:
+                str_off = struct.unpack_from("<I", data, off + 8)[0]
+                dylib_name = data[off + str_off : off + cmdsize].split(b"\x00", 1)[0]
+                if dylib_name == TARGET_DYLIB:
+                    struct.pack_into("<I", data, off, LC_LOAD_DYLIB)
+                    patched += 1
+            off += cmdsize
+        if patched:
+            fh.seek(0)
+            fh.write(data)
+            fh.truncate()
+            print(f"Promoted {patched} LC_LOAD_WEAK_DYLIB -> LC_LOAD_DYLIB for {TARGET_DYLIB.decode()} in {path}")
+PY
+
+	if [ -d "$DEST_APP/Frameworks/GeckoView.framework" ]; then
+		if command -v codesign >/dev/null 2>&1; then
+			/usr/bin/codesign --force --sign - "$DEST_APP/Frameworks/GeckoView.framework"
+		else
+			ldid -Cadhoc -Hsha256 -S "$DEST_APP/Frameworks/GeckoView.framework/GeckoView"
+		fi
+	fi
+	if [ -d "$DEST_APP/PlugIns/OpenIn.appex" ]; then
+		if command -v codesign >/dev/null 2>&1; then
+			/usr/bin/codesign --force --sign - "$DEST_APP/PlugIns/OpenIn.appex"
+		else
+			ldid -Cadhoc -Hsha256 -S "$DEST_APP/PlugIns/OpenIn.appex/OpenIn"
+		fi
+	fi
+
 	ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$DEST_APP/jb_ptrace_jit"
 	ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$STAGE_DIR/usr/libexec/reynard_ptrace_jit"
 	ldid -S"$ROOT_DIR/browser/Reynard/Entitlements/Reynard.private.entitlements" "$DEST_APP/Reynard"
@@ -171,9 +226,24 @@ else
 		fi
 		mv "$TMP_CONCURRENCY" "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
 		chmod 0755 "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
-		# Strip the 0.10.0 Apple Development CMS signature with ad-hoc ldid -S so iOS 12 amfid does not reject it (0xe8008015)
-		ldid -S "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
+		# Re-sign with ad-hoc SHA-256 flags (0x2) matching XUL/GeckoView so iOS 12 Chimera AMFI accepts it
+		if command -v codesign >/dev/null 2>&1; then
+			/usr/bin/codesign --force --sign - "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
+		else
+			ldid -Cadhoc -Hsha256 -S "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
+		fi
 		rm -f "$TMP_IPA"
+	else
+		if [ ! -f "$DEST_APP/Frameworks/libswift_Concurrency.dylib" ]; then
+			echo "Missing Xcode-embedded libswift_Concurrency.dylib in $DEST_APP/Frameworks/" >&2
+			exit 1
+		fi
+		chmod 0755 "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
+		if command -v codesign >/dev/null 2>&1; then
+			/usr/bin/codesign --force --sign - "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
+		else
+			ldid -Cadhoc -Hsha256 -S "$DEST_APP/Frameworks/libswift_Concurrency.dylib"
+		fi
 	fi
 fi
 

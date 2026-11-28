@@ -394,6 +394,59 @@ static void ReynardCompatHideMenuFromView(UIMenuController *self, SEL _cmd, UIVi
     [self setMenuVisible:NO animated:YES];
 }
 
+#pragma mark - ChildView (XUL) iOS 12 UITextInteraction Nil-Array Guard
+
+@interface ReynardIOS12DummyTextInteraction : NSObject
++ (instancetype)sharedInstance;
+- (BOOL)inGesture;
+- (UIView *)view;
+- (NSArray *)gesturesForFailureRequirements;
+- (void)setDelegate:(id)delegate;
+- (void)setTextInput:(id)textInput;
+@end
+
+@implementation ReynardIOS12DummyTextInteraction
+
++ (instancetype)sharedInstance {
+    static ReynardIOS12DummyTextInteraction *shared = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        shared = [[self alloc] init];
+    });
+    return shared;
+}
+
+- (BOOL)inGesture { return NO; }
+- (UIView *)view { return nil; }
+- (NSArray *)gesturesForFailureRequirements { return @[]; }
+- (void)setDelegate:(id)delegate { (void)delegate; }
+- (void)setTextInput:(id)textInput { (void)textInput; }
+
+@end
+
+static IMP sOriginalChildViewSetupTextInput = NULL;
+
+static void ReynardCompatChildViewSetupTextInput(id self, SEL _cmd) {
+    if (sOriginalChildViewSetupTextInput) {
+        ((void (*)(id, SEL))sOriginalChildViewSetupTextInput)(self, _cmd);
+    }
+    Ivar editableIvar = class_getInstanceVariable([self class], "mEditable");
+    if (!editableIvar) {
+        NSLog(@"[REYNARD_DEBUG] UIKitIOS12Compat: ChildView mEditable ivar not found");
+        return;
+    }
+    ptrdiff_t baseOffset = ivar_getOffset(editableIvar);
+    void **editableSlot = (void **)((uint8_t *)(__bridge void *)self + baseOffset + 0x48);
+    void **readOnlySlot = (void **)((uint8_t *)(__bridge void *)self + baseOffset + 0x50);
+    void *dummy = (__bridge void *)[ReynardIOS12DummyTextInteraction sharedInstance];
+    if (*editableSlot == NULL) {
+        *editableSlot = dummy;
+    }
+    if (*readOnlySlot == NULL) {
+        *readOnlySlot = dummy;
+    }
+}
+
 #pragma mark - Installer
 
 @interface ReynardUIKitIOS12Compat : NSObject
@@ -475,6 +528,15 @@ static void ReynardCompatHideMenuFromView(UIMenuController *self, SEL _cmd, UIVi
     Class menuCls = [UIMenuController class];
     ReynardAddInstanceMethod(menuCls, @selector(showMenuFromView:rect:), (IMP)ReynardCompatShowMenuFromView, "v@:@{CGRect={CGPoint=dd}{CGSize=dd}}");
     ReynardAddInstanceMethod(menuCls, @selector(hideMenuFromView:), (IMP)ReynardCompatHideMenuFromView, "v@:@");
+
+    Class childViewCls = NSClassFromString(@"ChildView");
+    if (childViewCls) {
+        Method setupMethod = class_getInstanceMethod(childViewCls, @selector(setupTextInput));
+        if (setupMethod) {
+            sOriginalChildViewSetupTextInput = method_setImplementation(setupMethod, (IMP)ReynardCompatChildViewSetupTextInput);
+            NSLog(@"[REYNARD_DEBUG] UIKitIOS12Compat hooked ChildView.setupTextInput");
+        }
+    }
 }
 
 @end
