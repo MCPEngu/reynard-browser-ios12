@@ -12,5 +12,25 @@
     <true/>
 	<key>platform-application</key>
     <true/>
+	<key>com.apple.security.exception.iokit-user-client-class</key>
+	<array>
+		<string>IOSurfaceRootUserClient</string>
+	</array>
+	<key>com.apple.security.exception.mach-lookup.global-name</key>
+	<array>
+		<string>com.apple.coremedia.decompressionsession</string>
+		<string>com.apple.coremedia.compressionsession</string>
+		<string>com.apple.coremedia.videocompositor</string>
+		<string>com.apple.coremedia.sandboxserver</string>
+		<string>com.apple.coremedia.sandboxserver.xpc</string>
+		<string>com.apple.coremedia.admin</string>
+		<string>com.apple.mediaserverd</string>
+		<string>com.apple.audio.AudioComponentRegistrar</string>
+		<string>com.apple.audio.AudioConverterServer</string>
+		<string>com.apple.audio.AudioSession</string>
+		<string>com.apple.audio.AURemoteIOServer</string>
+		<string>com.apple.audio.AudioUnitServer</string>
+		<string>com.apple.audio.AudioQueueServer</string>
+	</array>
 </dict>
 </plist>

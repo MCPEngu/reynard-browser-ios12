@@ -16,7 +16,7 @@ index ad629b006727..4794b5b7d87b 100644
  def default_wasm_sandboxing_libraries(libraries, build_project, target):
      if build_project != "tools/rusttests" and target.endianness == "little":
 -        non_default_libs = {}
-+        non_default_libs = ("soundtouch", "woff2") if target.os == "iOS" else ()
++        non_default_libs = ("soundtouch", "woff2", "ogg") if target.os == "iOS" else ()
  
          return tuple(l for l in libraries if l not in non_default_libs)
  

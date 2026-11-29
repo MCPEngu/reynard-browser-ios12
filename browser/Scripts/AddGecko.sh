@@ -68,6 +68,9 @@ pref("image.mem.max_decoded_image_kb", 16384);
 pref("image.mem.surfacecache.max_size_kb", 16384);
 pref("media.memory_cache_max_size", 16384);
 pref("media.cache_size", 16384);
+// Enable VP9 in MediaSource Extensions (defaults to false on mobile) and H.265 in WebCodecs
+pref("media.mediasource.vp9.enabled", true);
+pref("dom.media.webcodecs.h265.enabled", true);
 pref("javascript.options.mem.nursery.max_kb", 8192);
 pref("javascript.options.mem.gc_allocation_threshold_mb", 8);
 pref("javascript.options.mem.gc_high_frequency_small_heap_growth", 150);
