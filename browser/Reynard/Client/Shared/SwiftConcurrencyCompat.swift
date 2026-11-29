@@ -1,22 +1,18 @@
 import _Concurrency
 
 nonisolated func withCheckedContinuation<T>(
-    isolation: isolated (any Actor)? = #isolation,
-    function: String = #function,
     _ body: (CheckedContinuation<T, Never>) -> Void
 ) async -> T {
-    await withUnsafeContinuation(isolation: isolation) { unsafeContinuation in
-        body(CheckedContinuation(continuation: unsafeContinuation, function: function))
+    await withUnsafeContinuation { unsafeContinuation in
+        body(CheckedContinuation(continuation: unsafeContinuation))
     }
 }
 
 nonisolated func withCheckedThrowingContinuation<T>(
-    isolation: isolated (any Actor)? = #isolation,
-    function: String = #function,
     _ body: (CheckedContinuation<T, Error>) -> Void
 ) async throws -> T {
-    try await withUnsafeThrowingContinuation(isolation: isolation) { unsafeContinuation in
-        body(CheckedContinuation(continuation: unsafeContinuation, function: function))
+    try await withUnsafeThrowingContinuation { unsafeContinuation in
+        body(CheckedContinuation(continuation: unsafeContinuation))
     }
 }
 
