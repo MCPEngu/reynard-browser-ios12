@@ -273,6 +273,22 @@ final class WebContentView: UIView, UIScrollViewDelegate {
             return nil
         }
         
+        if !reynardIsAtLeastIOS(13) {
+            let maxDimension: CGFloat = 512
+            let scale = min(1.0, maxDimension / max(captureBounds.width, captureBounds.height))
+            let targetSize = CGSize(
+                width: max(1, floor(captureBounds.width * scale)),
+                height: max(1, floor(captureBounds.height * scale))
+            )
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1.0
+            format.opaque = true
+            let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
+            return renderer.image { _ in
+                contentContainerView.drawHierarchy(in: CGRect(origin: .zero, size: targetSize), afterScreenUpdates: false)
+            }
+        }
+        
         let renderer = UIGraphicsImageRenderer(size: captureBounds.size)
         return renderer.image { _ in
             contentContainerView.drawHierarchy(in: captureBounds, afterScreenUpdates: false)

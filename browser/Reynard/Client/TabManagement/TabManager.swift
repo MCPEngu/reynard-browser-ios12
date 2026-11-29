@@ -329,7 +329,10 @@ final class TabManager: NSObject {
             return
         }
         
-        let didRestoreTabs = restoreTabsIfNeeded(windowID: startup.windowID)
+        let didRestoreTabs = restoreTabsIfNeeded(
+            windowID: startup.windowID,
+            selectRestoredTab: Prefs.HomepageSettings.openingScreen == .lastTab
+        )
         
         switch Prefs.HomepageSettings.openingScreen {
         case .lastTab:
@@ -342,10 +345,8 @@ final class TabManager: NSObject {
                let lastTab = regularTabs.last,
                lastTab.displayedURL == nil {
                 lastTab.state.showsStartupHomepage = true
-                
-                if selectedTab?.id != lastTab.id {
-                    selectTab(lastTab)
-                }
+                delegate?.tabManagerDidChangeTabs(self)
+                selectTab(lastTab)
                 return
             }
             
@@ -353,6 +354,8 @@ final class TabManager: NSObject {
                let selectedTab,
                selectedTab.displayedURL == nil {
                 selectedTab.state.showsStartupHomepage = true
+                delegate?.tabManagerDidChangeTabs(self)
+                selectTab(selectedTab)
                 return
             }
             
@@ -361,7 +364,7 @@ final class TabManager: NSObject {
         }
     }
     
-    private func restoreTabsIfNeeded(windowID: UUID) -> Bool {
+    private func restoreTabsIfNeeded(windowID: UUID, selectRestoredTab: Bool) -> Bool {
         guard regularTabs.isEmpty && privateTabs.isEmpty else {
             return true
         }
@@ -386,11 +389,16 @@ final class TabManager: NSObject {
             selectedTabMode = regularTabs.isEmpty ? .private : .regular
         }
         
+        loadRestoredThumbnailsAsync()
+        
+        guard selectRestoredTab else {
+            return true
+        }
+        
         let selectedTabList = tabList(for: selectedTabMode)
         let selectedTab = selectedTabList.tabs[max(selectedTabList.selectedIndex, 0)]
         
-        if Prefs.HomepageSettings.openingScreen == .lastTab,
-           sessionManager.isForeground {
+        if sessionManager.isForeground {
             restoreTabIfNeeded(selectedTab)
             sessionManager.open(selectedTab.session)
         }
@@ -399,6 +407,28 @@ final class TabManager: NSObject {
         
         selectTab(selectedTab)
         return true
+    }
+    
+    private func loadRestoredThumbnailsAsync() {
+        let allTabs = regularTabs + privateTabs
+        let tabIDs = allTabs.map(\.id)
+        guard !tabIDs.isEmpty else {
+            return
+        }
+        
+        store.loadThumbnails(for: tabIDs) { [weak self] thumbnails in
+            guard let self else {
+                return
+            }
+            for tab in self.regularTabs + self.privateTabs {
+                guard tab.thumbnail == nil,
+                      let thumbnail = thumbnails[tab.id] else {
+                    continue
+                }
+                tab.thumbnail = thumbnail
+                self.notifyUpdate(for: tab, reason: .thumbnail)
+            }
+        }
     }
     
     private func makeRestoredTab(from snapshot: TabManagementStore.TabSnapshot, isPrivate: Bool) -> Tab {

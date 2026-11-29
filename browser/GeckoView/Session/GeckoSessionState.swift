@@ -22,6 +22,7 @@ public final class GeckoSessionState {
     // MARK: - State
     
     private var payload: [String: Any]
+    private var cachedSerializedString: String?
     
     public var history: [GeckoSessionHistoryItem] {
         return historyEntries.compactMap { entry -> GeckoSessionHistoryItem? in
@@ -86,12 +87,13 @@ public final class GeckoSessionState {
         payload = [:]
     }
     
-    private init(payload: [String: Any]) {
+    private init(payload: [String: Any], cachedSerializedString: String? = nil) {
         self.payload = payload
+        self.cachedSerializedString = cachedSerializedString
     }
     
     public convenience init(copying state: GeckoSessionState) {
-        self.init(payload: state.payload)
+        self.init(payload: state.payload, cachedSerializedString: state.cachedSerializedString)
     }
     
     public convenience init?(serializedString: String) {
@@ -101,25 +103,32 @@ public final class GeckoSessionState {
               let payload = value as? [String: Any] else {
             return nil
         }
-        self.init(payload: payload)
+        self.init(payload: payload, cachedSerializedString: serializedString)
     }
     
     // MARK: - Serialization
     
     public func serializedString() -> String? {
+        if let cachedSerializedString {
+            return cachedSerializedString
+        }
         guard let data = try? JSONSerialization.data(withJSONObject: payload) else {
             return nil
         }
-        return String(decoding: data, as: UTF8.self)
+        let serialized = String(decoding: data, as: UTF8.self)
+        cachedSerializedString = serialized
+        return serialized
     }
     
     // MARK: - State Updates
     
     func replace(with state: GeckoSessionState) {
         payload = state.payload
+        cachedSerializedString = state.cachedSerializedString
     }
     
     func update(with stateUpdate: [String: Any]) {
+        cachedSerializedString = nil
         if let historyChange = stateUpdate["historychange"] as? [String: Any] {
             updateHistory(with: historyChange)
         }

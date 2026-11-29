@@ -39,6 +39,7 @@ final class BrowserWindow {
         rootViewController.sessionManager.setApplicationForeground(UIApplication.shared.applicationState != .background)
 
         let window = InteractionTrackingWindow(frame: frame)
+        window.backgroundColor = .systemBackground
         if reynardIsAtLeastIOS(13) {
             window.overrideUserInterfaceStyle = AppAppearanceController.userInterfaceStyle(for: Prefs.AppearanceSettings.appAppearance)
         }

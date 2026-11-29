@@ -28,13 +28,52 @@ for file in "${FRAMEWORKS_DIR}/XUL" "${FRAMEWORKS_DIR}/"*.dylib; do
 	fi
 done
 
-# copy the rest of the files, excluding the ones we already copied and the test files
-rsync -pvtrlL --delete --exclude "XUL" --exclude "*.dylib" --exclude "Test*" --exclude "test_*" --exclude "*_unittest" "${GECKO_DIST_BIN}/" "${GECKOVIEW_FW_FRAMEWORKS}"
+# copy the rest of the files, excluding the ones we already copied and the test/dev files
+rsync -pvtrlL --delete --exclude "XUL" --exclude "*.dylib" --exclude "Test*" --exclude "test_*" --exclude "*_unittest" --exclude ".purgecaches" --exclude ".lldbinit" --exclude ".mkdir.done" --exclude "xpcshell" --exclude "certutil" --exclude "pk12util" --exclude "pingsender" --exclude "plugin-container" "${GECKO_DIST_BIN}/" "${GECKOVIEW_FW_FRAMEWORKS}"
 
-# iOS 12: run GPU/WebRender in-process (the sandboxed NSExtension lacks IOKit GPU access on iOS 12 and 1 GB RAM cannot afford a separate GPU process)
+# iOS 12: in-process GPU/WebRender, consolidated processes for 1 GB RAM, and PowerVR Series6 / A7 tuning
 MOBILE_JS_PATH="${GECKOVIEW_FW_FRAMEWORKS}/defaults/pref/mobile.js"
-if [ -f "${MOBILE_JS_PATH}" ] && ! grep -q 'layers\.gpu-process\.enabled' "${MOBILE_JS_PATH}"; then
-	printf '\npref("layers.gpu-process.enabled", false);\n' >> "${MOBILE_JS_PATH}"
+if [ -f "${MOBILE_JS_PATH}" ] && ! grep -q 'iOS 12 1 GB RAM' "${MOBILE_JS_PATH}"; then
+	cat <<'EOF' >> "${MOBILE_JS_PATH}"
+
+// iOS 12 1 GB RAM / Apple A7 performance & memory tuning
+pref("layers.gpu-process.enabled", false);
+
+// Consolidate content, media, and extension processes to avoid multi-helper OOM thrashing on 1 GB RAM
+pref("fission.webContentIsolationStrategy", 0);
+pref("dom.ipc.processCount", 1);
+pref("dom.ipc.processCount.webIsolated", 1);
+pref("dom.ipc.keepProcessesAlive.web", 1);
+pref("dom.ipc.keepProcessesAlive.privilegedabout", 0);
+pref("media.rdd-process.enabled", false);
+pref("media.utility-process.enabled", false);
+pref("media.cubeb.sandbox", false);
+pref("extensions.webextensions.remote", false);
+
+// WebRender OpenGLES / PowerVR Series6 tuning
+pref("gfx.webrender.pbo-uploads", false);
+pref("gfx.webrender.batched-texture-uploads", true);
+pref("gfx.webrender.program-binary-disk", true);
+pref("gfx.webrender.precache-shaders", false);
+pref("gfx.webrender.compositor.surface-pool-size", 12);
+pref("gfx.webrender.low-quality-pinch-zoom", true);
+pref("dom.webgpu.enabled", false);
+pref("dom.webgpu.service-workers.enabled", false);
+
+// Small memory cache + tighter image, media, and SpiderMonkey GC caps for dual-core 1 GB devices
+pref("browser.cache.memory.enable", true);
+pref("browser.cache.memory.capacity", 8192);
+pref("browser.cache.memory.max_entry_size", 2048);
+pref("image.mem.max_decoded_image_kb", 16384);
+pref("image.mem.surfacecache.max_size_kb", 16384);
+pref("media.memory_cache_max_size", 16384);
+pref("media.cache_size", 16384);
+pref("javascript.options.mem.nursery.max_kb", 8192);
+pref("javascript.options.mem.gc_allocation_threshold_mb", 8);
+pref("javascript.options.mem.gc_high_frequency_small_heap_growth", 150);
+pref("javascript.options.mem.gc_max_helper_threads", 2);
+pref("javascript.options.mem.gc_parallel_marking", false);
+EOF
 fi
 
 # default theme missing error fix

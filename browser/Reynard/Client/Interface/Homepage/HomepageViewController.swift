@@ -147,10 +147,28 @@ final class HomepageViewController: UINavigationController {
         }
         view.layoutIfNeeded()
         
-        let image = UIGraphicsImageRenderer(size: size).image { context in
-            UIColor.systemBackground.setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-            view.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: false)
+        let image: UIImage
+        if !reynardIsAtLeastIOS(13) {
+            let maxDimension: CGFloat = 512
+            let scale = min(1.0, maxDimension / max(max(size.width, size.height), 1))
+            let targetSize = CGSize(
+                width: max(1, floor(size.width * scale)),
+                height: max(1, floor(size.height * scale))
+            )
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1.0
+            format.opaque = true
+            image = UIGraphicsImageRenderer(size: targetSize, format: format).image { context in
+                UIColor.systemBackground.setFill()
+                context.fill(CGRect(origin: .zero, size: targetSize))
+                view.drawHierarchy(in: CGRect(origin: .zero, size: targetSize), afterScreenUpdates: false)
+            }
+        } else {
+            image = UIGraphicsImageRenderer(size: size).image { context in
+                UIColor.systemBackground.setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+                view.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: false)
+            }
         }
         
         if isTemporarilyAttached {

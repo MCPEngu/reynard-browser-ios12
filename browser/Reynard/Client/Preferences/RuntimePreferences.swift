@@ -41,7 +41,12 @@ enum RuntimePreferences {
             }
         }
         
-        if hardware == "iPad5,3" || hardware == "iPad5,4" {
+        let usesPowerVRSeries6 = hardware.hasPrefix("iPad4,")
+            || hardware.hasPrefix("iPad5,")
+            || hardware.hasPrefix("iPhone6,")
+            || hardware.hasPrefix("iPhone7,")
+            || hardware == "iPod7,1"
+        if usesPowerVRSeries6 {
             GeckoRuntime.setDefaultPrefs([
                 "gfx.webrender.pbo-uploads": false,
                 "gfx.webrender.batched-texture-uploads": true

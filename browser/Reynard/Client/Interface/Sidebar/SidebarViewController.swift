@@ -42,6 +42,7 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
     
     private lazy var browserNavigationController: UINavigationController = {
         let navigationController = UINavigationController(rootViewController: contentController.sidebarContentViewController)
+        navigationController.view.backgroundColor = .systemBackground
         navigationController.setNavigationBarHidden(true, animated: false)
         return navigationController
     }()
@@ -83,6 +84,11 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
     
     deinit {
         NotificationCenter.default.removeObserver(self)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
     }
     
     override func viewWillLayoutSubviews() {

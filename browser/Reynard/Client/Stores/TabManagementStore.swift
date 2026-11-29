@@ -62,6 +62,24 @@ final class TabManagementStore {
         let isMuted: Bool
     }
     
+    private struct PendingPersistedTab {
+        let id: UUID
+        let title: String
+        let url: String?
+        let createdAt: Date?
+        let openerTabID: UUID?
+        let tabSessionState: GeckoSessionState?
+        let isMuted: Bool
+    }
+    
+    private struct PendingTabPersist {
+        let regularTabs: [PendingPersistedTab]
+        let privateTabs: [PendingPersistedTab]
+        let selectedRegularTabID: UUID?
+        let selectedPrivateTabID: UUID?
+        let selectedTabMode: TabMode
+    }
+    
     private struct PersistedState {
         let selectedRegularTabID: UUID?
         let selectedPrivateTabID: UUID?
@@ -82,8 +100,12 @@ final class TabManagementStore {
     private let stateQueue = DispatchQueue(label: "com.mcpengu1.Reynard.TabManagementStore.Queue", qos: .userInitiated)
     private var database: OpaquePointer?
     private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+    private var pendingTabPersistWorkItems: [UUID: DispatchWorkItem] = [:]
+    private var pendingTabPersistPayloads: [UUID: PendingTabPersist] = [:]
     
     private let recentlyClosedTabLimit = 20
+    private let persistDebounceInterval: TimeInterval = 0.5
+    private let thumbnailJPEGQuality: CGFloat = 0.7
     
     // MARK: - Lifecycle
     
@@ -109,6 +131,9 @@ final class TabManagementStore {
             configureDatabaseLocked()
             createSchemaLocked()
             ensureStateRowLocked()
+        }
+        stateQueue.async {
+            _ = self.executeLocked("PRAGMA wal_checkpoint(PASSIVE);")
         }
     }
     
@@ -232,18 +257,83 @@ final class TabManagementStore {
         selectedPrivateTabID: UUID?,
         selectedTabMode: TabMode
     ) {
-        let persistedRegularTabs = regularTabs.map {
-            PersistedTab(
+        let pendingRegularTabs = regularTabs.map {
+            PendingPersistedTab(
                 id: $0.id,
                 title: $0.title,
                 url: $0.url,
                 createdAt: $0.createdAt,
                 openerTabID: $0.state.openerTabID,
-                tabSessionState: $0.state.tabSessionState?.serializedString(),
+                tabSessionState: $0.state.tabSessionState.map(GeckoSessionState.init(copying:)),
                 isMuted: $0.isMuted
             )
         }
-        let persistedPrivateTabs = privateTabs.map {
+        let pendingPrivateTabs = privateTabs.map {
+            PendingPersistedTab(
+                id: $0.id,
+                title: $0.title,
+                url: $0.url,
+                createdAt: $0.createdAt,
+                openerTabID: nil,
+                tabSessionState: nil,
+                isMuted: $0.isMuted
+            )
+        }
+        let payload = PendingTabPersist(
+            regularTabs: pendingRegularTabs,
+            privateTabs: pendingPrivateTabs,
+            selectedRegularTabID: selectedRegularTabID,
+            selectedPrivateTabID: selectedPrivateTabID,
+            selectedTabMode: selectedTabMode
+        )
+        
+        stateQueue.async {
+            self.pendingTabPersistPayloads[windowID] = payload
+            self.pendingTabPersistWorkItems[windowID]?.cancel()
+            let workItem = DispatchWorkItem { [weak self] in
+                guard let self else {
+                    return
+                }
+                self.pendingTabPersistWorkItems.removeValue(forKey: windowID)
+                self.writePendingTabsLocked(for: windowID)
+            }
+            self.pendingTabPersistWorkItems[windowID] = workItem
+            self.stateQueue.asyncAfter(deadline: .now() + self.persistDebounceInterval, execute: workItem)
+        }
+    }
+    
+    func flushPendingWrites() {
+        stateQueue.sync {
+            for workItem in pendingTabPersistWorkItems.values {
+                workItem.cancel()
+            }
+            pendingTabPersistWorkItems.removeAll()
+            
+            let pendingWindowIDs = Array(pendingTabPersistPayloads.keys)
+            for windowID in pendingWindowIDs {
+                writePendingTabsLocked(for: windowID)
+            }
+            _ = executeLocked("PRAGMA wal_checkpoint(TRUNCATE);")
+        }
+    }
+    
+    private func writePendingTabsLocked(for windowID: UUID) {
+        guard let payload = pendingTabPersistPayloads.removeValue(forKey: windowID) else {
+            return
+        }
+        
+        let persistedRegularTabs = payload.regularTabs.map {
+            PersistedTab(
+                id: $0.id,
+                title: $0.title,
+                url: $0.url,
+                createdAt: $0.createdAt,
+                openerTabID: $0.openerTabID,
+                tabSessionState: $0.tabSessionState?.serializedString(),
+                isMuted: $0.isMuted
+            )
+        }
+        let persistedPrivateTabs = payload.privateTabs.map {
             PersistedTab(
                 id: $0.id,
                 title: $0.title,
@@ -255,33 +345,27 @@ final class TabManagementStore {
             )
         }
         
-        stateQueue.async {
-            guard self.executeLocked("BEGIN IMMEDIATE TRANSACTION;") else {
-                return
-            }
-            
-            guard self.deleteTabsLocked(windowID: windowID),
-                  self.saveWindowSelectionLocked(
-                    windowID: windowID,
-                    selectedRegularTabID: selectedRegularTabID,
-                    selectedPrivateTabID: selectedPrivateTabID,
-                    selectedTabMode: selectedTabMode
-                  ),
-                  self.insertTabsLocked(persistedRegularTabs, windowID: windowID, isPrivate: false),
-                  self.insertTabsLocked(persistedPrivateTabs, windowID: windowID, isPrivate: true) else {
-                _ = self.executeLocked("ROLLBACK TRANSACTION;")
-                return
-            }
-            
-            guard self.executeLocked("COMMIT TRANSACTION;") else {
-                _ = self.executeLocked("ROLLBACK TRANSACTION;")
-                return
-            }
+        guard executeLocked("BEGIN IMMEDIATE TRANSACTION;") else {
+            return
         }
-    }
-    
-    func flushPendingWrites() {
-        stateQueue.sync {}
+        
+        guard deleteTabsLocked(windowID: windowID),
+              saveWindowSelectionLocked(
+                windowID: windowID,
+                selectedRegularTabID: payload.selectedRegularTabID,
+                selectedPrivateTabID: payload.selectedPrivateTabID,
+                selectedTabMode: payload.selectedTabMode
+              ),
+              insertTabsLocked(persistedRegularTabs, windowID: windowID, isPrivate: false),
+              insertTabsLocked(persistedPrivateTabs, windowID: windowID, isPrivate: true) else {
+            _ = executeLocked("ROLLBACK TRANSACTION;")
+            return
+        }
+        
+        guard executeLocked("COMMIT TRANSACTION;") else {
+            _ = executeLocked("ROLLBACK TRANSACTION;")
+            return
+        }
     }
     
     func persistLastOverview(_ lastTabOverview: LastTabOverview) {
@@ -296,22 +380,43 @@ final class TabManagementStore {
         }
     }
     
+    func loadThumbnails(for tabIDs: [UUID], completion: @escaping ([UUID: UIImage]) -> Void) {
+        stateQueue.async {
+            var thumbnails: [UUID: UIImage] = [:]
+            for tabID in tabIDs {
+                if let image = self.loadThumbnailLocked(for: tabID) {
+                    thumbnails[tabID] = image
+                }
+            }
+            DispatchQueue.main.async {
+                completion(thumbnails)
+            }
+        }
+    }
+    
     func persistThumbnail(_ image: UIImage?, for tabID: UUID) {
         stateQueue.async {
-            let fileURL = self.thumbnailFileURL(for: tabID)
+            let jpegURL = self.thumbnailJPEGFileURL(for: tabID)
+            let legacyPNGURL = self.thumbnailFileURL(for: tabID)
             
             guard let image else {
-                if self.fileManager.fileExists(atPath: fileURL.path) {
-                    try? self.fileManager.removeItem(at: fileURL)
+                if self.fileManager.fileExists(atPath: jpegURL.path) {
+                    try? self.fileManager.removeItem(at: jpegURL)
+                }
+                if self.fileManager.fileExists(atPath: legacyPNGURL.path) {
+                    try? self.fileManager.removeItem(at: legacyPNGURL)
                 }
                 return
             }
             
-            guard let data = image.pngData() else {
+            guard let data = image.jpegData(compressionQuality: self.thumbnailJPEGQuality) else {
                 return
             }
             
-            try? data.write(to: fileURL, options: .atomic)
+            try? data.write(to: jpegURL, options: .atomic)
+            if self.fileManager.fileExists(atPath: legacyPNGURL.path) {
+                try? self.fileManager.removeItem(at: legacyPNGURL)
+            }
         }
     }
     
@@ -480,6 +585,7 @@ final class TabManagementStore {
         _ = executeLocked("PRAGMA journal_mode = WAL;")
         _ = executeLocked("PRAGMA synchronous = NORMAL;")
         _ = executeLocked("PRAGMA temp_store = MEMORY;")
+        _ = executeLocked("PRAGMA wal_autocheckpoint = 100;")
         sqlite3_busy_timeout(database, 2_500)
     }
     
@@ -820,7 +926,7 @@ final class TabManagementStore {
                     createdAt: optionalDate(from: statement, at: 3),
                     openerTabID: optionalString(from: statement, at: 6).flatMap { UUID(uuidString: $0) },
                     tabSessionState: optionalString(from: statement, at: 4),
-                    thumbnail: loadThumbnailLocked(for: id),
+                    thumbnail: nil,
                     isMuted: sqlite3_column_int64(statement, 5) != 0,
                     isPrivate: isPrivate
                 )
@@ -1086,6 +1192,10 @@ final class TabManagementStore {
     // MARK: - Thumbnails
     
     private func loadThumbnailLocked(for tabID: UUID) -> UIImage? {
+        if let data = try? Data(contentsOf: thumbnailJPEGFileURL(for: tabID)),
+           let image = UIImage(data: data) {
+            return image
+        }
         guard let data = try? Data(contentsOf: thumbnailFileURL(for: tabID)) else {
             return nil
         }
@@ -1109,6 +1219,12 @@ final class TabManagementStore {
                 continue
             }
         }
+    }
+    
+    private func thumbnailJPEGFileURL(for tabID: UUID) -> URL {
+        return storage.thumbnailCacheDirectoryURL
+            .appendingPathComponent(tabID.uuidString, isDirectory: false)
+            .appendingPathExtension("jpg")
     }
     
     private func thumbnailFileURL(for tabID: UUID) -> URL {

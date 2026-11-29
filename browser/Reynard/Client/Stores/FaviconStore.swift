@@ -90,6 +90,18 @@ final class FaviconStore {
     private let stateQueue = DispatchQueue(label: "com.mcpengu1.Reynard.FaviconStore.Queue", qos: .utility)
     private var database: OpaquePointer?
     private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+    private let urlImageCache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 128
+        return cache
+    }()
+    private let keyImageCache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 128
+        return cache
+    }()
+    private var lastPruneDate: Date?
+    private var recentlyTouchedScopes: [String: Date] = [:]
     
     private lazy var session: URLSession = {
         let configuration = URLSessionConfiguration.default
@@ -144,7 +156,12 @@ final class FaviconStore {
             openDatabaseLocked()
             configureDatabaseLocked()
             createSchemaLocked()
-            pruneExpiredEntriesLocked(now: Date())
+        }
+        stateQueue.async {
+            let now = Date()
+            self.pruneExpiredEntriesLocked(now: now)
+            self.lastPruneDate = now
+            _ = self.executeLocked("PRAGMA wal_checkpoint(PASSIVE);")
         }
     }
     
@@ -162,8 +179,16 @@ final class FaviconStore {
     // MARK: - Favicons
     
     func cachedFavicon(for pageURL: URL) -> UIImage? {
-        stateQueue.sync {
-            cachedAssociationImageLocked(for: pageURL, now: Date())?.image
+        let cacheKey = pageURL.absoluteString as NSString
+        if let cached = urlImageCache.object(forKey: cacheKey) {
+            return cached
+        }
+        return stateQueue.sync {
+            guard let image = cachedAssociationImageLocked(for: pageURL, now: Date())?.image else {
+                return nil
+            }
+            urlImageCache.setObject(image, forKey: cacheKey)
+            return image
         }
     }
     
@@ -245,9 +270,12 @@ final class FaviconStore {
     }
     
     func clearCache() {
+        urlImageCache.removeAllObjects()
+        keyImageCache.removeAllObjects()
         stateQueue.async {
             self.activeRequests.values.forEach { $0.cancel() }
             self.activeRequests.removeAll()
+            self.recentlyTouchedScopes.removeAll()
             
             let imageKeys = self.fetchImageKeysLocked()
             _ = self.executeLocked(
@@ -264,6 +292,7 @@ final class FaviconStore {
                     try? self.fileManager.removeItem(at: imageURL)
                 }
             }
+            _ = self.executeLocked("PRAGMA wal_checkpoint(TRUNCATE);")
         }
     }
     
@@ -300,6 +329,7 @@ final class FaviconStore {
         _ = executeLocked("PRAGMA journal_mode = WAL;")
         _ = executeLocked("PRAGMA synchronous = NORMAL;")
         _ = executeLocked("PRAGMA temp_store = MEMORY;")
+        _ = executeLocked("PRAGMA wal_autocheckpoint = 100;")
         sqlite3_busy_timeout(database, 2_500)
     }
     
@@ -362,14 +392,20 @@ final class FaviconStore {
         for pageURL: URL,
         now: Date
     ) -> (association: SiteAssociation, image: UIImage)? {
-        pruneExpiredEntriesLocked(now: now)
-        
         guard let association = lookupAssociationLocked(for: pageURL),
               let image = loadImageLocked(for: association.imageKey) else {
             return nil
         }
         
-        _ = updateTimestampsLocked(scopeKey: association.scopeKey, imageKey: association.imageKey, now: now)
+        let lastTouched = recentlyTouchedScopes[association.scopeKey]
+        if lastTouched == nil || now.timeIntervalSince(lastTouched!) >= 86_400 {
+            recentlyTouchedScopes[association.scopeKey] = now
+            let scopeKey = association.scopeKey
+            let imageKey = association.imageKey
+            stateQueue.async {
+                _ = self.updateTimestampsLocked(scopeKey: scopeKey, imageKey: imageKey, now: now)
+            }
+        }
         return (association: association, image: image)
     }
     
@@ -503,7 +539,6 @@ final class FaviconStore {
     ) -> UIImage? {
         stateQueue.sync {
             let now = Date()
-            pruneExpiredEntriesLocked(now: now)
             
             guard let imageKey = imageKeyLocked(forSourceURL: iconURL.absoluteString),
                   let image = loadImageLocked(for: imageKey),
@@ -517,6 +552,7 @@ final class FaviconStore {
                 return nil
             }
             
+            urlImageCache.setObject(image, forKey: pageURL.absoluteString as NSString)
             return image
         }
     }
@@ -531,6 +567,9 @@ final class FaviconStore {
         if !fileManager.fileExists(atPath: imageURL.path) {
             try? remoteImage.data.write(to: imageURL, options: .atomic)
         }
+        
+        keyImageCache.setObject(remoteImage.image, forKey: imageKey as NSString)
+        urlImageCache.setObject(remoteImage.image, forKey: pageURL.absoluteString as NSString)
         
         let scopeKey = faviconScopeKey(for: pageURL, iconURL: remoteImage.url)
         guard executeLocked("BEGIN IMMEDIATE TRANSACTION;") else {
@@ -643,16 +682,22 @@ final class FaviconStore {
     }
     
     private func loadImageLocked(for imageKey: String) -> UIImage? {
+        let cacheKey = imageKey as NSString
+        if let cached = keyImageCache.object(forKey: cacheKey) {
+            return cached
+        }
         let imageURL = imageFileURL(for: imageKey)
         guard let data = try? Data(contentsOf: imageURL),
               let image = UIImage(data: data) else {
             removeImageLocked(imageKey)
             return nil
         }
+        keyImageCache.setObject(image, forKey: cacheKey)
         return image
     }
     
     private func removeImageLocked(_ imageKey: String) {
+        keyImageCache.removeObject(forKey: imageKey as NSString)
         guard let statement = prepareStatementLocked(
             "DELETE FROM favicon_images WHERE image_key = ?;"
         ) else {

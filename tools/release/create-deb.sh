@@ -282,6 +282,8 @@ if [ -f /usr/libexec/reynard_ptrace_jit ]; then
 	chmod 6755 /usr/libexec/reynard_ptrace_jit
 fi
 
+rm -rf /var/mobile/Containers/Data/Application/*/Library/Caches/Snapshots/com.mcpengu1.Reynard /var/mobile/Library/Caches/Snapshots/com.mcpengu1.Reynard 2>/dev/null || true
+
 if command -v uicache >/dev/null 2>&1; then
 	uicache -p /Applications/Reynard.app 2>/dev/null || uicache || true
 fi

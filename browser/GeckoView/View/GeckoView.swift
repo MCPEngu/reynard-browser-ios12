@@ -64,6 +64,10 @@ public class GeckoView: UIView {
             fatalError("attempt to assign GeckoSession to multiple GeckoView instances")
         }
         
+        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 13 {
+            engineView.isOpaque = false
+            engineView.backgroundColor = .clear
+        }
         engineView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(engineView)
         

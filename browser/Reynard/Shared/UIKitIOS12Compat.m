@@ -289,7 +289,10 @@ static void ReynardCompatSetPreferredSymbolConfiguration(UIButton *self, SEL _cm
     (void)state;
 }
 
-#pragma mark - UIBlurEffect
+#pragma mark - UIBlurEffect / UIVisualEffectView
+
+static const void *kReynardIOS12MaterialFallbackColorKey = &kReynardIOS12MaterialFallbackColorKey;
+static const void *kReynardIOS12UsesFallbackSurfaceKey = &kReynardIOS12UsesFallbackSurfaceKey;
 
 @interface UIBlurEffect (ReynardIOS12Compat)
 + (UIBlurEffect *)reynard_effectWithStyle:(UIBlurEffectStyle)style;
@@ -300,17 +303,62 @@ static void ReynardCompatSetPreferredSymbolConfiguration(UIButton *self, SEL _cm
 + (UIBlurEffect *)reynard_effectWithStyle:(UIBlurEffectStyle)style {
     NSInteger raw = (NSInteger)style;
     UIBlurEffectStyle mapped = style;
+    UIColor *fallbackColor = nil;
     if (raw >= 6) {
-        // Map iOS 13+ system material styles to iOS 12 UIBlurEffectStyle equivalents
+        // Map iOS 13+ system material styles to iOS 12 equivalents and tag a lightweight solid fallback color
         if (raw == 11 || raw == 12 || raw == 13 || raw == 14 || raw == 15) {
             mapped = UIBlurEffectStyleDark;
+            fallbackColor = [UIColor colorWithWhite:0.14 alpha:0.95];
         } else if (raw == 6 || raw == 16) {
             mapped = UIBlurEffectStyleExtraLight;
+            fallbackColor = [UIColor colorWithWhite:0.98 alpha:0.96];
         } else {
             mapped = UIBlurEffectStyleLight;
+            fallbackColor = [UIColor colorWithWhite:0.96 alpha:0.97];
         }
     }
-    return [self reynard_effectWithStyle:mapped];
+    UIBlurEffect *effect = [self reynard_effectWithStyle:mapped];
+    if (effect && fallbackColor) {
+        objc_setAssociatedObject(effect, kReynardIOS12MaterialFallbackColorKey, fallbackColor, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    return effect;
+}
+
+@end
+
+@interface UIVisualEffectView (ReynardIOS12Compat)
+- (instancetype)reynard_initWithEffect:(UIVisualEffect *)effect __attribute__((objc_method_family(init)));
+- (void)reynard_setEffect:(UIVisualEffect *)effect;
+@end
+
+@implementation UIVisualEffectView (ReynardIOS12Compat)
+
+- (instancetype)reynard_initWithEffect:(UIVisualEffect *)effect {
+    UIColor *fallbackColor = effect ? objc_getAssociatedObject(effect, kReynardIOS12MaterialFallbackColorKey) : nil;
+    if (fallbackColor) {
+        self = [self reynard_initWithEffect:nil];
+        if (self) {
+            self.backgroundColor = fallbackColor;
+            objc_setAssociatedObject(self, kReynardIOS12UsesFallbackSurfaceKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        return self;
+    }
+    return [self reynard_initWithEffect:effect];
+}
+
+- (void)reynard_setEffect:(UIVisualEffect *)effect {
+    UIColor *fallbackColor = effect ? objc_getAssociatedObject(effect, kReynardIOS12MaterialFallbackColorKey) : nil;
+    if (fallbackColor) {
+        [self reynard_setEffect:nil];
+        self.backgroundColor = fallbackColor;
+        objc_setAssociatedObject(self, kReynardIOS12UsesFallbackSurfaceKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    if (!effect && objc_getAssociatedObject(self, kReynardIOS12UsesFallbackSurfaceKey)) {
+        self.backgroundColor = [UIColor clearColor];
+        objc_setAssociatedObject(self, kReynardIOS12UsesFallbackSurfaceKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    [self reynard_setEffect:effect];
 }
 
 @end
@@ -430,6 +478,11 @@ static void ReynardCompatChildViewSetupTextInput(id self, SEL _cmd) {
     if (sOriginalChildViewSetupTextInput) {
         ((void (*)(id, SEL))sOriginalChildViewSetupTextInput)(self, _cmd);
     }
+    if ([self isKindOfClass:[UIView class]]) {
+        UIView *view = (UIView *)self;
+        view.opaque = NO;
+        view.backgroundColor = [UIColor clearColor];
+    }
     Ivar editableIvar = class_getInstanceVariable([self class], "mEditable");
     if (!editableIvar) {
         NSLog(@"[REYNARD_DEBUG] UIKitIOS12Compat: ChildView mEditable ivar not found");
@@ -520,6 +573,8 @@ static void ReynardCompatChildViewSetupTextInput(id self, SEL _cmd) {
     ReynardAddInstanceMethod([UIButton class], @selector(setPreferredSymbolConfiguration:forImageInState:), (IMP)ReynardCompatSetPreferredSymbolConfiguration, "v@:@Q");
 
     ReynardExchangeClassMethods([UIBlurEffect class], @selector(effectWithStyle:), @selector(reynard_effectWithStyle:));
+    ReynardExchangeInstanceMethods([UIVisualEffectView class], @selector(initWithEffect:), @selector(reynard_initWithEffect:));
+    ReynardExchangeInstanceMethods([UIVisualEffectView class], @selector(setEffect:), @selector(reynard_setEffect:));
     ReynardExchangeInstanceMethods([UITableView class], @selector(initWithFrame:style:), @selector(reynard_initWithFrame:style:));
     ReynardExchangeInstanceMethods([UITableViewController class], @selector(initWithStyle:), @selector(reynard_initWithStyle:));
     ReynardExchangeInstanceMethods([UIActivityIndicatorView class], @selector(initWithActivityIndicatorStyle:), @selector(reynard_initWithActivityIndicatorStyle:));
