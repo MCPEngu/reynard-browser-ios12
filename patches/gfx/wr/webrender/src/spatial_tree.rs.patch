@@ -1,0 +1,31 @@
+diff --git a/gfx/wr/webrender/src/spatial_tree.rs b/gfx/wr/webrender/src/spatial_tree.rs
+index 7c13576..b2ebf54 100644
+--- a/gfx/wr/webrender/src/spatial_tree.rs
++++ b/gfx/wr/webrender/src/spatial_tree.rs
+@@ -6,6 +6,7 @@ use api::{ExternalScrollId, PropertyBinding, ReferenceFrameKind, TransformStyle,
+ use api::{APZScrollGeneration, HasScrollLinkedEffect, PipelineId, SampledScrollOffset};
+ use api::units::*;
+ use euclid::Transform3D;
++use euclid::approxeq::ApproxEq;
+ use crate::transform::TransformPalette;
+ use crate::internal_types::{FastHashMap, FrameMemory};
+ use crate::print_tree::{PrintableTree, PrintTree, PrintTreePrinter};
+@@ -910,7 +911,17 @@ impl SpatialTree {
+         );
+ 
+         if child.coordinate_system_id == parent.coordinate_system_id {
+-            let scale_offset = child.content_transform.then(&parent.content_transform.inverse());
++            let p = &parent.content_transform;
++            let c = &child.content_transform;
++            let scale_offset = if p.scale.x.approx_eq(&0.0) || p.scale.y.approx_eq(&0.0) {
++                ScaleOffset::new(0.0, 0.0, 0.0, 0.0)
++            } else {
++                let sx = if c.scale.x == p.scale.x { 1.0 } else { c.scale.x / p.scale.x };
++                let sy = if c.scale.y == p.scale.y { 1.0 } else { c.scale.y / p.scale.y };
++                let ox = if c.offset.x == p.offset.x { 0.0 } else { (c.offset.x - p.offset.x) / p.scale.x };
++                let oy = if c.offset.y == p.offset.y { 0.0 } else { (c.offset.y - p.offset.y) / p.scale.y };
++                ScaleOffset::new(sx, sy, ox, oy)
++            };
+ 
+             // Optimization - detect identity scale-offsets and treat them as
+             // local to skip following math

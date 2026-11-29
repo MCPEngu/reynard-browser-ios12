@@ -1,0 +1,19 @@
+diff --git a/gfx/wr/webrender/src/invalidation/vert_buffer.rs b/gfx/wr/webrender/src/invalidation/vert_buffer.rs
+index cbf23e1..05c941a 100644
+--- a/gfx/wr/webrender/src/invalidation/vert_buffer.rs
++++ b/gfx/wr/webrender/src/invalidation/vert_buffer.rs
+@@ -27,6 +27,14 @@ pub const VERT_QUANTIZE_SCALE: f32 = 4.0;
+ /// buckets on the `.5` boundary instead, letting e.g. 20.4 and 20.5 (device 20
+ /// vs 21) collide and leaving stale tiles (bug 2052391).
+ pub fn quantize(v: f32) -> i32 {
++    // Snap away sub-1/128 px f32 round-trip noise (matching DEVICE_OFFSET_QUANTUM
++    // in spatial_node.rs) so stationary coordinates under pinch-zoom transforms
++    // don't bounce across quarter-pixel truncation boundaries every frame.
++    let v = if v.abs() < 131072.0 {
++        (v * 128.0).round() * (1.0 / 128.0)
++    } else {
++        v
++    };
+     (v * VERT_QUANTIZE_SCALE).trunc() as i32
+ }
+ 

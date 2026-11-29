@@ -61,8 +61,13 @@ pref("gfx.webrender.pbo-uploads", false);
 pref("gfx.webrender.batched-texture-uploads", true);
 pref("gfx.webrender.program-binary-disk", true);
 pref("gfx.webrender.precache-shaders", false);
-pref("gfx.webrender.compositor.surface-pool-size", 12);
+pref("gfx.webrender.compositor.surface-pool-size", 16);
 pref("gfx.webrender.low-quality-pinch-zoom", true);
+// Defer content resolution reflows/repaints until pinch ends (OnScaleEnd) so active
+// pinch-zoom stays compositor-only on dual-core Apple A7 instead of thrashing reflows
+// every 500 ms or continuously via AboutToCheckerboard while zooming out.
+pref("apz.scale_repaint_delay_ms", -1);
+pref("apz.zoom_animation_duration_ms", 250);
 // Enable in-process native OpenGL ES 3.0 WebGL and Accelerated 2D Canvas (avoid ANGLE Metal which requires iOS 13+ / A9+ APIs)
 pref("webgl.allow-in-parent", true);
 pref("webgl.disable-angle", true);

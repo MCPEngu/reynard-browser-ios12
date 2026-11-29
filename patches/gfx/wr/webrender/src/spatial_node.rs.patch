@@ -1,0 +1,97 @@
+diff --git a/gfx/wr/webrender/src/spatial_node.rs b/gfx/wr/webrender/src/spatial_node.rs
+index e93dcf2..5d0d95f 100644
+--- a/gfx/wr/webrender/src/spatial_node.rs
++++ b/gfx/wr/webrender/src/spatial_node.rs
+@@ -387,6 +387,7 @@ impl SpatialNode {
+ 
+         // Start by assuming we're invertible
+         self.invertible = true;
++        let is_zooming = self.is_ancestor_or_self_zooming;
+ 
+         match self.node_type {
+             SpatialNodeType::ReferenceFrame(ref mut info) => {
+@@ -440,7 +441,7 @@ impl SpatialNode {
+                 // fractional origin shifts all content below it.
+                 let parent_origin = match info.source_transform {
+                     PropertyBinding::Value(ref value)
+-                        if ScaleOffset::from_transform(value).is_none() =>
++                        if !is_zooming && ScaleOffset::from_transform(value).is_none() =>
+                     {
+                         snap_offset(
+                             info.origin_in_parent_reference_frame,
+@@ -458,8 +459,13 @@ impl SpatialNode {
+                 // our parent reference frame, plus any accumulated scrolling offsets from nodes
+                 // between our reference frame and this node. Finally, we also include
+                 // whatever local transformation this reference frame provides.
++                let parent_scroll_offset = if is_zooming {
++                    state.parent_accumulated_scroll_offset
++                } else {
++                    snap_offset(state.parent_accumulated_scroll_offset, state.coordinate_system_relative_scale_offset.scale)
++                };
+                 let relative_transform = resolved_transform
+-                    .then_translate(snap_offset(state.parent_accumulated_scroll_offset, state.coordinate_system_relative_scale_offset.scale))
++                    .then_translate(parent_scroll_offset)
+                     .to_transform()
+                     .with_destination::<LayoutPixel>();
+ 
+@@ -503,11 +509,13 @@ impl SpatialNode {
+                             // as it causes jitter, but we do want to snap the visual
+                             // viewport offset when scrolling.
+                             cs_scale_offset = scale_offset.then(&state.coordinate_system_relative_scale_offset);
+-                            if let ReferenceFrameKind::Transform { should_snap: true, .. } = info.kind {
+-                                cs_scale_offset.offset = Vector2D::new(
+-                                    quantize_device_offset(cs_scale_offset.offset.x).round(),
+-                                    quantize_device_offset(cs_scale_offset.offset.y).round(),
+-                                );
++                            if !state.is_ancestor_or_self_zooming {
++                                if let ReferenceFrameKind::Transform { should_snap: true, .. } = info.kind {
++                                    cs_scale_offset.offset = Vector2D::new(
++                                        quantize_device_offset(cs_scale_offset.offset.x).round(),
++                                        quantize_device_offset(cs_scale_offset.offset.y).round(),
++                                    );
++                                }
+                             }
+                         }
+                         None => reset_cs_id = true,
+@@ -580,8 +588,13 @@ impl SpatialNode {
+                 // transform, plus any accumulated scroll offset from our parents, plus any offset
+                 // provided by our own sticky positioning.
+                 let accumulated_offset = state.parent_accumulated_scroll_offset + sticky_offset + animated_offset;
++                let sticky_offset_snapped = if is_zooming {
++                    accumulated_offset
++                } else {
++                    snap_offset(accumulated_offset, state.coordinate_system_relative_scale_offset.scale)
++                };
+                 self.viewport_transform = state.coordinate_system_relative_scale_offset
+-                    .pre_offset(snap_offset(accumulated_offset, state.coordinate_system_relative_scale_offset.scale).to_untyped());
++                    .pre_offset(sticky_offset_snapped.to_untyped());
+                 self.content_transform = self.viewport_transform;
+ 
+                 info.current_offset = sticky_offset + animated_offset;
+@@ -592,14 +605,24 @@ impl SpatialNode {
+                 // The transformation for the bounds of our viewport is the parent reference frame
+                 // transform, plus any accumulated scroll offset from our parents.
+                 let accumulated_offset = state.parent_accumulated_scroll_offset;
++                let viewport_offset = if is_zooming {
++                    accumulated_offset
++                } else {
++                    snap_offset(accumulated_offset, state.coordinate_system_relative_scale_offset.scale)
++                };
+                 self.viewport_transform = state.coordinate_system_relative_scale_offset
+-                    .pre_offset(snap_offset(accumulated_offset, state.coordinate_system_relative_scale_offset.scale).to_untyped());
++                    .pre_offset(viewport_offset.to_untyped());
+ 
+                 // The transformation for any content inside of us is the viewport transformation, plus
+                 // whatever scrolling offset we supply as well.
+                 let added_offset = accumulated_offset + self.scroll_offset();
++                let content_offset = if is_zooming {
++                    added_offset
++                } else {
++                    snap_offset(added_offset, state.coordinate_system_relative_scale_offset.scale)
++                };
+                 self.content_transform = state.coordinate_system_relative_scale_offset
+-                    .pre_offset(snap_offset(added_offset, state.coordinate_system_relative_scale_offset.scale).to_untyped());
++                    .pre_offset(content_offset.to_untyped());
+ 
+                 self.coordinate_system_id = state.current_coordinate_system_id;
+             }

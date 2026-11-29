@@ -1,0 +1,60 @@
+diff --git a/gfx/wr/webrender/src/tile_cache/mod.rs b/gfx/wr/webrender/src/tile_cache/mod.rs
+index c7a7f32..c3e897e 100644
+--- a/gfx/wr/webrender/src/tile_cache/mod.rs
++++ b/gfx/wr/webrender/src/tile_cache/mod.rs
+@@ -1604,8 +1604,33 @@ impl TileCacheInstance {
+             raster_to_device.scale.y = 1.0;
+         }
+ 
+-        // Use that compositor transform to calculate a relative local to surface
+-        let local_to_raster = local_to_device.then(&raster_to_device.inverse());
++        // Use that compositor transform to calculate a relative local to surface.
++        // Compute directly rather than via `local_to_device.then(&raster_to_device.inverse())`
++        // to avoid f32 round-trip noise that flips tile_size and quantized
++        // invalidation vertices during low-quality pinch-zoom.
++        let local_to_raster = if frame_context.config.low_quality_pinch_zoom {
++            if !raster_to_device.scale.x.is_finite()
++                || !raster_to_device.scale.y.is_finite()
++                || raster_to_device.scale.x.approx_eq(&0.0)
++                || raster_to_device.scale.y.approx_eq(&0.0)
++            {
++                ScaleOffset::new(0.0, 0.0, 0.0, 0.0)
++            } else {
++                ScaleOffset::new(
++                    self.current_raster_scale,
++                    self.current_raster_scale,
++                    0.0,
++                    0.0,
++                )
++            }
++        } else {
++            ScaleOffset::new(
++                local_to_device.scale.x,
++                local_to_device.scale.y,
++                0.0,
++                0.0,
++            )
++        };
+ 
+         const EPSILON: f32 = 0.001;
+         let compositor_translation_changed =
+@@ -1672,8 +1697,18 @@ impl TileCacheInstance {
+         // but have just recently gone off-screen. This means that we avoid re-drawing
+         // tiles if the user is scrolling up and down small amounts, at the cost of
+         // a bit of extra texture memory.
++        let horiz_inflate = if frame_context.config.low_quality_pinch_zoom
++            && frame_context
++                .spatial_tree
++                .get_spatial_node(self.spatial_node_index)
++                .is_ancestor_or_self_zooming
++        {
++            0.5 * self.tile_size.width
++        } else {
++            0.0
++        };
+         let desired_rect_in_pic_space = self.screen_rect_in_pic_space
+-            .inflate(0.0, 1.0 * self.tile_size.height);
++            .inflate(horiz_inflate, 1.0 * self.tile_size.height);
+ 
+         let needed_rect_in_pic_space = desired_rect_in_pic_space
+             .intersection(&pic_rect)
