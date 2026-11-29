@@ -87,9 +87,13 @@ pref("media.mediasource.vp9.enabled", true);
 pref("dom.media.webcodecs.h265.enabled", true);
 // Enable bundled FFmpeg (libavcodec) software fallback for codecs/profiles unsupported by Apple A7 VideoToolbox/AudioToolbox
 pref("media.ffmpeg.enabled", true);
-pref("javascript.options.mem.nursery.max_kb", 8192);
+pref("javascript.options.mem.high_water_mark", 32);
+pref("javascript.options.mem.nursery.max_kb", 4096);
 pref("javascript.options.mem.gc_allocation_threshold_mb", 8);
-pref("javascript.options.mem.gc_high_frequency_small_heap_growth", 150);
+pref("javascript.options.mem.gc_high_frequency_small_heap_growth", 120);
+pref("javascript.options.mem.gc_high_frequency_large_heap_growth", 115);
+pref("javascript.options.mem.gc_low_frequency_heap_growth", 115);
+pref("javascript.options.mem.gc_balanced_heap_growth", 120);
 pref("javascript.options.mem.gc_max_helper_threads", 2);
 pref("javascript.options.mem.gc_parallel_marking", false);
 EOF
