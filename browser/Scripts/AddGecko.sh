@@ -52,7 +52,9 @@ pref("dom.ipc.keepProcessesAlive.privilegedabout", 0);
 pref("media.rdd-process.enabled", false);
 pref("media.utility-process.enabled", false);
 pref("media.cubeb.sandbox", false);
-pref("extensions.webextensions.remote", false);
+// Run WebExtensions in a dedicated "tab" helper process so JITController auto-enables JIT via reynard_ptrace_jit
+// and heavy extensions (e.g. uBlock Origin) do not block the parent UI MainThread on Apple A7.
+pref("extensions.webextensions.remote", true);
 
 // WebRender OpenGLES / PowerVR Series6 tuning
 pref("gfx.webrender.pbo-uploads", false);
@@ -66,6 +68,9 @@ pref("webgl.allow-in-parent", true);
 pref("webgl.disable-angle", true);
 pref("gfx.canvas.accelerated.allow-in-parent", true);
 pref("gfx.canvas.accelerated", true);
+pref("gfx.canvas.accelerated.cache-size", 32);
+pref("gfx.canvas.accelerated.cache-items", 1024);
+pref("gfx.canvas.accelerated.reserve-empty-cache", 8);
 pref("dom.webgpu.enabled", false);
 pref("dom.webgpu.service-workers.enabled", false);
 

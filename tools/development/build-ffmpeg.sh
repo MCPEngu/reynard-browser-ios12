@@ -99,7 +99,8 @@ for dep in $DEPS; do
 done
 
 echo "=== Verifying exported FFmpegLibWrapper AV_FUNC_63 symbols ==="
-EXPORTS="$(nm -gU "$OUT_DYLIB" | awk '{print $NF}')"
+EXPORTS_FILE="$WORK_DIR/exports.txt"
+nm -gU "$OUT_DYLIB" | awk '{print $NF}' > "$EXPORTS_FILE"
 REQUIRED_SYMS="
 _avcodec_version
 _avcodec_alloc_context3
@@ -151,7 +152,7 @@ _av_channel_layout_copy
 
 MISSING=0
 for sym in $REQUIRED_SYMS; do
-	if ! printf '%s\n' "$EXPORTS" | grep -qx "$sym"; then
+	if ! grep -Fxq -- "$sym" "$EXPORTS_FILE"; then
 		echo "Missing required symbol: $sym" >&2
 		MISSING=1
 	fi
