@@ -14,6 +14,7 @@
 #include <string.h>
 #include <sys/param.h>
 #include <sys/types.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #define PT_DETACH 11
@@ -117,24 +118,57 @@ int main(int argc, char *argv[]) {
         }
     }
 
-    if (isBeingDebugged(pid)) {
-        fprintf(stderr, "Process %d is already debugged.\n", pid);
-        return 0; // Not an error, just nothing to do
+    int attachError = 0;
+    int attached = 0;
+    for (int attempt = 0; attempt < 25; attempt++) {
+        if (isBeingDebugged(pid)) {
+            fprintf(stderr, "Process %d is already debugged.\n", pid);
+            return 0; // Not an error, just nothing to do
+        }
+
+        if (ptrace(PT_ATTACHEXC, pid, 0, 0) == 0) {
+            attached = 1;
+            break;
+        }
+
+        attachError = errno;
+        if (attachError != EBUSY && attachError != EAGAIN && attachError != EINTR) {
+            break;
+        }
+        usleep(20000);
     }
-    
-    if (ptrace(PT_ATTACHEXC, pid, 0, 0) == -1) {
-        int error = errno;
-        fprintf(stderr, "PT_ATTACHEXC failed for pid %d: %s\n", pid, strerror(error));
-        return error;
+
+    if (!attached) {
+        fprintf(stderr, "PT_ATTACHEXC failed for pid %d: %s\n", pid, strerror(attachError));
+        return attachError;
     }
-    
-    usleep(100000);
-    
-    if (ptrace(PT_DETACH, pid, 0, 0) == -1) {
-        int error = errno;
-        fprintf(stderr, "PT_DETACH failed for pid %d: %s\n", pid, strerror(error));
-        return error;
+
+    int detachError = EBUSY;
+    int detached = 0;
+    for (int attempt = 0; attempt < 150; attempt++) {
+        int status = 0;
+        pid_t w = waitpid(pid, &status, WUNTRACED | WNOHANG);
+        if (w == pid && (WIFEXITED(status) || WIFSIGNALED(status))) {
+            fprintf(stderr, "Process %d exited before PT_DETACH.\n", pid);
+            return ESRCH;
+        }
+
+        if (ptrace(PT_DETACH, pid, 0, 0) == 0) {
+            detached = 1;
+            break;
+        }
+
+        detachError = errno;
+        if (detachError != EBUSY && detachError != EAGAIN && detachError != EINTR) {
+            break;
+        }
+        usleep(20000);
     }
-    
+
+    if (!detached) {
+        fprintf(stderr, "PT_DETACH failed for pid %d: %s\n", pid, strerror(detachError));
+        return detachError;
+    }
+
     return 0;
 }

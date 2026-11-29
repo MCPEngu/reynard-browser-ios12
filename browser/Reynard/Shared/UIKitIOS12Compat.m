@@ -500,6 +500,17 @@ static void ReynardCompatChildViewSetupTextInput(id self, SEL _cmd) {
     }
 }
 
+#pragma mark - UIFont iOS 13+ Compatibility
+
+static UIFont *ReynardCompatMonospacedSystemFontOfSizeWeight(id self, SEL _cmd, CGFloat fontSize, UIFontWeight weight) {
+    NSString *fontName = (weight >= UIFontWeightSemibold) ? @"Menlo-Bold" : @"Menlo-Regular";
+    UIFont *font = [UIFont fontWithName:fontName size:fontSize];
+    if (!font) {
+        font = [UIFont fontWithName:@"Courier" size:fontSize];
+    }
+    return font ?: [UIFont systemFontOfSize:fontSize weight:weight];
+}
+
 #pragma mark - Installer
 
 @interface ReynardUIKitIOS12Compat : NSObject
@@ -511,6 +522,8 @@ static void ReynardCompatChildViewSetupTextInput(id self, SEL _cmd) {
     if (@available(iOS 13.0, *)) {
         return;
     }
+
+    ReynardAddClassMethod([UIFont class], @selector(monospacedSystemFontOfSize:weight:), (IMP)ReynardCompatMonospacedSystemFontOfSizeWeight, "@@:dd");
 
     Class colorCls = [UIColor class];
     ReynardAddClassMethod(colorCls, @selector(labelColor), (IMP)ReynardCompatLabelColor, "@@:");
