@@ -48,7 +48,7 @@ index b4b2b871df42..439c982aa5ad 100644
      if (aTransferFunction == gfx::TransferFunction::PQ) {
        return kCGColorSpaceITUR_2100_PQ;
      }
-@@ -765,22 +774,24 @@ MediaResult AppleVTDecoder::InitializeSession() {
+@@ -765,22 +774,26 @@ MediaResult AppleVTDecoder::InitializeSession() {
                         RESULT_DETAIL("Couldn't create decompression session!"));
    }
  
@@ -86,6 +86,8 @@ index b4b2b871df42..439c982aa5ad 100644
 +    if (isUsingHW) {
 +      CFRelease(isUsingHW);
 +    }
++  } else {
++    mIsHardwareAccelerated = VTIsHardwareDecodeSupported(streamType);
    }
  
    return NS_OK;

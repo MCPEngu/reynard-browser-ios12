@@ -5,11 +5,11 @@ set -euo pipefail
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)"
 OUT_DIR="$ROOT_DIR/support/ffmpeg"
-OUT_DYLIB="$OUT_DIR/libavcodec.61.dylib"
+OUT_DYLIB="$OUT_DIR/libavcodec.63.dylib"
 
-FFMPEG_VERSION="7.1.1"
+FFMPEG_VERSION="9.1"
 FFMPEG_URL="https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz"
-FFMPEG_SHA256="733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1"
+FFMPEG_SHA256="1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
 
 CC="$(xcrun --sdk iphoneos --find clang)"
 CXX="$(xcrun --sdk iphoneos --find clang++)"
@@ -74,9 +74,9 @@ mkdir -p "$OUT_DIR"
 	-arch arm64 \
 	-isysroot "$SDK_PATH" \
 	-miphoneos-version-min=12.0 \
-	-install_name "@rpath/libavcodec.61.dylib" \
-	-compatibility_version 61.0.0 \
-	-current_version 61.19.101 \
+	-install_name "@rpath/libavcodec.63.dylib" \
+	-compatibility_version 63.0.0 \
+	-current_version 63.24.100 \
 	-Wl,-force_load,libavcodec/libavcodec.a \
 	-Wl,-force_load,libavutil/libavutil.a \
 	-lm \
@@ -89,7 +89,7 @@ DEPS="$(otool -L "$OUT_DYLIB" | tail -n +2 | awk '{print $1}')"
 echo "$DEPS"
 for dep in $DEPS; do
 	case "$dep" in
-		@rpath/libavcodec.61.dylib|/usr/lib/libSystem.B.dylib)
+		@rpath/libavcodec.63.dylib|/usr/lib/libSystem.B.dylib)
 			;;
 		*)
 			echo "Unexpected dylib dependency: $dep" >&2
@@ -98,12 +98,11 @@ for dep in $DEPS; do
 	esac
 done
 
-echo "=== Verifying exported FFmpegLibWrapper AV_FUNC_61 symbols ==="
+echo "=== Verifying exported FFmpegLibWrapper AV_FUNC_63 symbols ==="
 EXPORTS="$(nm -gU "$OUT_DYLIB" | awk '{print $NF}')"
 REQUIRED_SYMS="
 _avcodec_version
 _avcodec_alloc_context3
-_avcodec_close
 _avcodec_find_decoder
 _avcodec_find_decoder_by_name
 _avcodec_find_encoder

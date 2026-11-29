@@ -21,9 +21,9 @@ mkdir -p "${GECKOVIEW_FW_FRAMEWORKS}"
 # copy dylibs and XUL, then sign
 cp -fL "${GECKO_DIST_BIN}/"*.dylib "${FRAMEWORKS_DIR}/"
 cp -fL "${GECKO_DIST_BIN}/XUL" "${FRAMEWORKS_DIR}/XUL"
-FFMPEG_FALLBACK_DYLIB="${SRCROOT}/../support/ffmpeg/libavcodec.61.dylib"
+FFMPEG_FALLBACK_DYLIB="${SRCROOT}/../support/ffmpeg/libavcodec.63.dylib"
 if [ -f "${FFMPEG_FALLBACK_DYLIB}" ]; then
-	cp -fL "${FFMPEG_FALLBACK_DYLIB}" "${FRAMEWORKS_DIR}/libavcodec.61.dylib"
+	cp -fL "${FFMPEG_FALLBACK_DYLIB}" "${FRAMEWORKS_DIR}/libavcodec.63.dylib"
 fi
 
 for file in "${FRAMEWORKS_DIR}/XUL" "${FRAMEWORKS_DIR}/"*.dylib; do
@@ -61,6 +61,11 @@ pref("gfx.webrender.program-binary-disk", true);
 pref("gfx.webrender.precache-shaders", false);
 pref("gfx.webrender.compositor.surface-pool-size", 12);
 pref("gfx.webrender.low-quality-pinch-zoom", true);
+// Enable in-process native OpenGL ES 3.0 WebGL and Accelerated 2D Canvas (avoid ANGLE Metal which requires iOS 13+ / A9+ APIs)
+pref("webgl.allow-in-parent", true);
+pref("webgl.disable-angle", true);
+pref("gfx.canvas.accelerated.allow-in-parent", true);
+pref("gfx.canvas.accelerated", true);
 pref("dom.webgpu.enabled", false);
 pref("dom.webgpu.service-workers.enabled", false);
 

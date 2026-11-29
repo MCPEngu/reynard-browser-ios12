@@ -209,8 +209,8 @@ jobs:
         id: ffmpeg_cache
         uses: actions/cache/restore@v4
         with:
-          path: support/ffmpeg/libavcodec.61.dylib
-          key: ffmpeg-fallback-ios12-v1-${{ hashFiles('tools/development/build-ffmpeg.sh') }}
+          path: support/ffmpeg/libavcodec.63.dylib
+          key: ffmpeg-fallback-ios12-v2-${{ hashFiles('tools/development/build-ffmpeg.sh') }}
 
       - name: Build FFmpeg fallback library
         if: steps.ffmpeg_cache.outputs.cache-hit != 'true'
@@ -220,7 +220,7 @@ jobs:
         if: steps.ffmpeg_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: support/ffmpeg/libavcodec.61.dylib
+          path: support/ffmpeg/libavcodec.63.dylib
           key: ${{ steps.ffmpeg_cache.outputs.cache-primary-key }}
 
       - name: Install packaging dependencies
