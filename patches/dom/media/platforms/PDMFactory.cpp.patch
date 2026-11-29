@@ -1,0 +1,17 @@
+diff --git a/dom/media/platforms/PDMFactory.cpp b/dom/media/platforms/PDMFactory.cpp
+index 000000000000..111111111111 100644
+--- a/dom/media/platforms/PDMFactory.cpp
++++ b/dom/media/platforms/PDMFactory.cpp
+@@ -250,7 +250,11 @@ class SupportChecker {
+       AddToCheckList(
+           [mimeType = std::move(mimeType), extraData = std::move(extraData)]() {
+ #if defined(XP_WIN) || defined(XP_DARWIN)
+-            if (MP4Decoder::IsH264(mimeType)) {
++            if (MP4Decoder::IsH264(mimeType)
++#  if defined(XP_IOS) && defined(MOZ_FFMPEG)
++                && !StaticPrefs::media_ffmpeg_enabled()
++#  endif
++            ) {
+               SPSData spsdata;
+               // WMF H.264 Video Decoder and Apple ATDecoder
+               // do not support YUV444 format.

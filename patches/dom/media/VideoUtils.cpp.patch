@@ -1,0 +1,32 @@
+diff --git a/dom/media/VideoUtils.cpp b/dom/media/VideoUtils.cpp
+index 000000000000..111111111111 100644
+--- a/dom/media/VideoUtils.cpp
++++ b/dom/media/VideoUtils.cpp
+@@ -1185,7 +1185,12 @@ bool IsAllowedH264Codec(const nsAString& aCodec) {
+   return level >= H264_LEVEL::H264_LEVEL_1 &&
+          level <= H264_LEVEL::H264_LEVEL_6_2 &&
+          (profile == H264_PROFILE_BASE || profile == H264_PROFILE_MAIN ||
+-          profile == H264_PROFILE_EXTENDED || profile == H264_PROFILE_HIGH);
++          profile == H264_PROFILE_EXTENDED || profile == H264_PROFILE_HIGH
++#if defined(XP_IOS) && defined(MOZ_FFMPEG)
++          || (StaticPrefs::media_ffmpeg_enabled() &&
++              (profile == 0x6E || profile == 0x7A || profile == 0xF4))
++#endif
++         );
+ }
+ 
+ bool IsH265CodecString(const nsAString& aCodec) {
+@@ -1201,7 +1206,12 @@ bool IsAACCodecString(const nsAString& aCodec) {
+          aCodec.EqualsLiteral(
+              "mp4a.40.05") ||                 // MPEG4 HE-AAC(for compatibility)
+          aCodec.EqualsLiteral("mp4a.67") ||   // MPEG2 AAC-LC
+-         aCodec.EqualsLiteral("mp4a.40.29");  // MPEG4 HE-AACv2
++         aCodec.EqualsLiteral("mp4a.40.29")   // MPEG4 HE-AACv2
++#if defined(XP_IOS) && defined(MOZ_FFMPEG)
++         || (StaticPrefs::media_ffmpeg_enabled() &&
++             aCodec.EqualsLiteral("mp4a.40.42"))  // xHE-AAC / USAC
++#endif
++      ;
+ }
+ 
+ bool IsVP8CodecString(const nsAString& aCodec) {

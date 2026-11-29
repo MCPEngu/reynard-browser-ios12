@@ -42,6 +42,7 @@ secrets/
 # Build, packaging & crash artifacts
 dist/
 browser/Reynard/JIT/RPPairing/libidevice_ffi.a
+support/ffmpeg/
 support/idevice/target/
 engine/firefox/.mozconfig*
 *.ipa

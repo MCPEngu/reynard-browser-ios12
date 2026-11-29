@@ -26,7 +26,20 @@ index b4b2b871df42..439c982aa5ad 100644
  #else
        ,
        mUseSoftwareImages(aKnowsCompositor &&
-@@ -436,7 +445,7 @@ nsCString AppleVTDecoder::GetCodecName() const {
+@@ -89,6 +98,12 @@ AppleVTDecoder::~AppleVTDecoder() { MOZ_COUNT_DTOR(AppleVTDecoder); }
+ 
+ RefPtr<MediaDataDecoder::InitPromise> AppleVTDecoder::Init() {
+   AUTO_PROFILER_LABEL("AppleVTDecoder::Init", MEDIA_PLAYBACK);
++#ifdef XP_IOS
++  if (mSession) {
++    return InitPromise::CreateAndResolve(TrackType::kVideoTrack, __func__);
++  }
++#endif
++
+   if (mSession) {
+     MOZ_ASSERT_UNREACHABLE(
+         "Cannot initialize decoder again without shutting down");
+@@ -436,7 +451,7 @@ nsCString AppleVTDecoder::GetCodecName() const {
  
  CFStringRef CGColorSpaceNameForFrame(gfx::TransferFunction aTransferFunction,
                                       gfx::ColorSpace2 aColorPrimaries) {
@@ -87,7 +100,22 @@ index b4b2b871df42..439c982aa5ad 100644
    const void* specKeys[] = {
        kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder};
    const void* specValues[1];
-@@ -883,9 +898,15 @@ CFDictionaryRef AppleVTDecoder::CreateOutputConfiguration() {
+@@ -862,6 +877,14 @@ CFDictionaryRef AppleVTDecoder::CreateOutputConfiguration() {
+   // Output format type:
+ 
+   bool is10Bit = (gfx::BitDepthForColorDepth(mColorDepth) == 10);
++#ifdef MOZ_WIDGET_UIKIT
++  if (!__builtin_available(iOS 14.0, *)) {
++    // iOS 12/13 OpenGL ES 3.0 (PowerVR Series6) lacks GL_RG16 / 16-bit
++    // normalized IOSurface textures in MacIOSurface::BindTexImage;
++    // request 8-bit NV12 output so on-screen WebRender works cleanly.
++    is10Bit = false;
++  }
++#endif
+   SInt32 PixelFormatTypeValue =
+       mColorRange == gfx::ColorRange::FULL
+           ? (is10Bit ? kCVPixelFormatType_420YpCbCr10BiPlanarFullRange
+@@ -883,9 +907,15 @@ CFDictionaryRef AppleVTDecoder::CreateOutputConfiguration() {
        std::size(IOSurfaceKeys), &kCFTypeDictionaryKeyCallBacks,
        &kCFTypeDictionaryValueCallBacks));
  

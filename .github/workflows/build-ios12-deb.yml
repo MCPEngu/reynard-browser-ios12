@@ -205,6 +205,24 @@ jobs:
           path: browser/Reynard/JIT/RPPairing/libidevice_ffi.a
           key: ${{ steps.idevice_cache.outputs.cache-primary-key }}
 
+      - name: Restore FFmpeg fallback library cache
+        id: ffmpeg_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: support/ffmpeg/libavcodec.61.dylib
+          key: ffmpeg-fallback-ios12-v1-${{ hashFiles('tools/development/build-ffmpeg.sh') }}
+
+      - name: Build FFmpeg fallback library
+        if: steps.ffmpeg_cache.outputs.cache-hit != 'true'
+        run: ./tools/development/build-ffmpeg.sh
+
+      - name: Save FFmpeg fallback library cache
+        if: steps.ffmpeg_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: support/ffmpeg/libavcodec.61.dylib
+          key: ${{ steps.ffmpeg_cache.outputs.cache-primary-key }}
+
       - name: Install packaging dependencies
         run: brew install ldid dpkg
 

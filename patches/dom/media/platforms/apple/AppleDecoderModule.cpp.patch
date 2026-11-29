@@ -2,7 +2,46 @@ diff --git a/dom/media/platforms/apple/AppleDecoderModule.cpp b/dom/media/platfo
 index c5068774fcba..3828ad710438 100644
 --- a/dom/media/platforms/apple/AppleDecoderModule.cpp
 +++ b/dom/media/platforms/apple/AppleDecoderModule.cpp
-@@ -102,8 +102,9 @@ DecodeSupportSet AppleDecoderModule::SupportsMimeType(
+@@ -88,12 +88,38 @@ AppleDecoderModule::AsyncCreateDecoder(const CreateDecoderParams& aParams) {
+   }
+   RefPtr<MediaDataDecoder> decoder;
+   if (aParams.IsAudio()) {
++#if defined(XP_IOS) && defined(MOZ_FFMPEG)
++    const AudioInfo& audioInfo = aParams.AudioConfig();
++    if (!__builtin_available(iOS 13.0, *) &&
++        StaticPrefs::media_ffmpeg_enabled() &&
++        audioInfo.mMimeType.EqualsLiteral("audio/mp4a-latm") &&
++        (audioInfo.mProfile == 42 || audioInfo.mExtendedProfile == 42)) {
++      return CreateDecoderPromise::CreateAndReject(
++          MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR,
++                      RESULT_DETAIL("USAC/xHE-AAC unsupported in iOS 12 AudioToolbox")),
++          __func__);
++    }
++#endif
+     decoder = new AppleATDecoder(aParams.AudioConfig());
+   } else if (aParams.IsVideo() &&
+              IsVideoSupported(aParams.VideoConfig(), aParams.mOptions)) {
++#if defined(XP_IOS) && defined(MOZ_FFMPEG)
++    RefPtr<AppleVTDecoder> vtDecoder = new AppleVTDecoder(
++        aParams.VideoConfig(), aParams.mImageContainer, aParams.mOptions,
++        aParams.mKnowsCompositor, aParams.mTrackingId);
++    if (StaticPrefs::media_ffmpeg_enabled()) {
++      MediaResult rv = vtDecoder->InitializeSession();
++      if (NS_FAILED(rv)) {
++        (void)vtDecoder->Shutdown();
++        return CreateDecoderPromise::CreateAndReject(rv, __func__);
++      }
++    }
++    decoder = std::move(vtDecoder);
++#else
+     decoder = new AppleVTDecoder(aParams.VideoConfig(), aParams.mImageContainer,
+                                  aParams.mOptions, aParams.mKnowsCompositor,
+                                  aParams.mTrackingId);
++#endif
+   }
+   return CreateDecoderPromiseFrom(decoder.forget(), aParams);
+ }
+@@ -102,8 +126,9 @@ DecodeSupportSet AppleDecoderModule::SupportsMimeType(
      const nsACString& aMimeType, DecoderDoctorDiagnostics* aDiagnostics) const {
    bool checkSupport =
        aMimeType.EqualsLiteral("audio/mp4a-latm") ||

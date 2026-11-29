@@ -21,6 +21,10 @@ mkdir -p "${GECKOVIEW_FW_FRAMEWORKS}"
 # copy dylibs and XUL, then sign
 cp -fL "${GECKO_DIST_BIN}/"*.dylib "${FRAMEWORKS_DIR}/"
 cp -fL "${GECKO_DIST_BIN}/XUL" "${FRAMEWORKS_DIR}/XUL"
+FFMPEG_FALLBACK_DYLIB="${SRCROOT}/../support/ffmpeg/libavcodec.61.dylib"
+if [ -f "${FFMPEG_FALLBACK_DYLIB}" ]; then
+	cp -fL "${FFMPEG_FALLBACK_DYLIB}" "${FRAMEWORKS_DIR}/libavcodec.61.dylib"
+fi
 
 for file in "${FRAMEWORKS_DIR}/XUL" "${FRAMEWORKS_DIR}/"*.dylib; do
 	if [ -f "${file}" ]; then
@@ -71,6 +75,8 @@ pref("media.cache_size", 16384);
 // Enable VP9 in MediaSource Extensions (defaults to false on mobile) and H.265 in WebCodecs
 pref("media.mediasource.vp9.enabled", true);
 pref("dom.media.webcodecs.h265.enabled", true);
+// Enable bundled FFmpeg (libavcodec) software fallback for codecs/profiles unsupported by Apple A7 VideoToolbox/AudioToolbox
+pref("media.ffmpeg.enabled", true);
 pref("javascript.options.mem.nursery.max_kb", 8192);
 pref("javascript.options.mem.gc_allocation_threshold_mb", 8);
 pref("javascript.options.mem.gc_high_frequency_small_heap_growth", 150);
