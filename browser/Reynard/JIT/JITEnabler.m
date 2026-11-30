@@ -10,6 +10,8 @@
 #import "JITSupport.h"
 #import "JITUtils.h"
 #import "Utils.h"
+#include <signal.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <errno.h>
 
@@ -98,15 +100,25 @@
 - (BOOL)enableJITForPID:(int32_t)pid hasTXMSupport:(BOOL)hasTXMSupport error:(NSError **)error {
     // TrollStore or jailbroken devices
     if (getEntitlementValue(@"com.apple.private.security.no-sandbox")) {
+        if (kill(pid, 0) == -1 && errno == ESRCH) {
+            logger([NSString stringWithFormat:@"pid %d exited before JIT attach", pid]);
+            if (error) {
+                *error = [NSError errorWithDomain:NSPOSIXErrorDomain code:ESRCH userInfo:nil];
+            }
+            return NO;
+        }
+
         NSString *jitHelper = self.jitHelper;
         NSString *helperName = jitHelper.lastPathComponent;
         NSFileManager *fileManager = NSFileManager.defaultManager;
         
         int result = spawnRoot(jitHelper, @[[NSString stringWithFormat:@"%d", pid]]);
-        logger([NSString stringWithFormat:@"%@ result %d", helperName, result]);
+        logger([NSString stringWithFormat:@"%@ pid %d result %d (%s)", helperName, pid, result, result == 0 ? "ok" : strerror(result)]);
         
-        if (result != 0 && result != EACCES && result != ENOENT && result != ENOEXEC && result != 126 && result != 127) {
-            // keep existing behavior for non-permission failures
+        if (result == EBUSY || result == EAGAIN || result == EINTR) {
+            usleep(100000);
+            result = spawnRoot(jitHelper, @[[NSString stringWithFormat:@"%d", pid]]);
+            logger([NSString stringWithFormat:@"%@ pid %d retry result %d (%s)", helperName, pid, result, result == 0 ? "ok" : strerror(result)]);
         } else if (![jitHelper isEqualToString:@"/usr/libexec/reynard_ptrace_jit"] &&
                    (result == EACCES || result == ENOENT || result == ENOEXEC || result == 126 || result == 127)) {
             NSString *tempPath = [NSTemporaryDirectory() stringByAppendingPathComponent:helperName];
@@ -122,13 +134,34 @@
                 logger([NSString stringWithFormat:@"Failed to copy %@ to temp path: %@", helperName, copyError.localizedDescription ?: @"unknown"]);
             }
         }
+        if (result == ESRCH || (result != 0 && kill(pid, 0) == -1 && errno == ESRCH)) {
+            logger([NSString stringWithFormat:@"%@ pid %d exited during JIT attach (result %d)", helperName, pid, result]);
+            if (error) {
+                *error = [NSError errorWithDomain:NSPOSIXErrorDomain code:ESRCH userInfo:nil];
+            }
+            return NO;
+        }
         if (result >= 128) {
-            if (error) *error = MakeError(TSPtraceHelperTerminated);
+            if (error) {
+                *error = [NSError errorWithDomain:ErrorDomain
+                                             code:TSPtraceHelperTerminated
+                                         userInfo:@{
+                    NSLocalizedDescriptionKey: [NSString stringWithFormat:@"%@ terminated (exit %d) while attaching to pid %d.", helperName, result, pid],
+                    ErrorCategory: @(ErrorGroupForCode(TSPtraceHelperTerminated)),
+                }];
+            }
             return NO;
         }
         
         if (result != 0) {
-            if (error) *error = MakeError(TSPtraceHelperAttachFailed);
+            if (error) {
+                *error = [NSError errorWithDomain:ErrorDomain
+                                             code:TSPtraceHelperAttachFailed
+                                         userInfo:@{
+                    NSLocalizedDescriptionKey: [NSString stringWithFormat:@"%@ failed for pid %d (exit %d: %s).", helperName, pid, result, strerror(result)],
+                    ErrorCategory: @(ErrorGroupForCode(TSPtraceHelperAttachFailed)),
+                }];
+            }
             return NO;
         }
         

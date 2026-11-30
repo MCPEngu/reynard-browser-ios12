@@ -9,6 +9,7 @@
 
 #include <errno.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -81,6 +82,11 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    if (kill(pid, 0) == -1 && errno == ESRCH) {
+        fprintf(stderr, "Target pid %d already exited.\n", pid);
+        return ESRCH;
+    }
+
     char parentPath[PROC_PIDPATHINFO_MAXSIZE];
     if (proc_pidpath(getppid(), parentPath, sizeof(parentPath)) <= 0) {
         fprintf(stderr, "Unable to resolve caller path.\n");
@@ -89,6 +95,11 @@ int main(int argc, char *argv[]) {
 
     char targetPath[PROC_PIDPATHINFO_MAXSIZE];
     if (proc_pidpath(pid, targetPath, sizeof(targetPath)) <= 0) {
+        int pathErr = errno;
+        if (pathErr == ESRCH || (kill(pid, 0) == -1 && errno == ESRCH)) {
+            fprintf(stderr, "Target pid %d exited before proc_pidpath.\n", pid);
+            return ESRCH;
+        }
         fprintf(stderr, "Unable to resolve target pid %d path.\n", pid);
         return 1;
     }
@@ -118,12 +129,22 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    if (isBeingDebugged(pid)) {
+        fprintf(stderr, "Process %d is already debugged.\n", pid);
+        return 0;
+    }
+
     int attachError = 0;
     int attached = 0;
-    for (int attempt = 0; attempt < 25; attempt++) {
+    for (int attempt = 0; attempt < 200; attempt++) {
         if (isBeingDebugged(pid)) {
             fprintf(stderr, "Process %d is already debugged.\n", pid);
             return 0; // Not an error, just nothing to do
+        }
+
+        if (kill(pid, 0) == -1 && errno == ESRCH) {
+            fprintf(stderr, "Target pid %d exited before PT_ATTACHEXC.\n", pid);
+            return ESRCH;
         }
 
         if (ptrace(PT_ATTACHEXC, pid, 0, 0) == 0) {
@@ -132,10 +153,13 @@ int main(int argc, char *argv[]) {
         }
 
         attachError = errno;
+        if (attachError == ESRCH) {
+            return ESRCH;
+        }
         if (attachError != EBUSY && attachError != EAGAIN && attachError != EINTR) {
             break;
         }
-        usleep(20000);
+        usleep(5000);
     }
 
     if (!attached) {
@@ -145,7 +169,8 @@ int main(int argc, char *argv[]) {
 
     int detachError = EBUSY;
     int detached = 0;
-    for (int attempt = 0; attempt < 150; attempt++) {
+    int sentSigstop = 0;
+    for (int attempt = 0; attempt < 700; attempt++) {
         int status = 0;
         pid_t w = waitpid(pid, &status, WUNTRACED | WNOHANG);
         if (w == pid && (WIFEXITED(status) || WIFSIGNALED(status))) {
@@ -159,13 +184,24 @@ int main(int argc, char *argv[]) {
         }
 
         detachError = errno;
+        if (detachError == ESRCH || (kill(pid, 0) == -1 && errno == ESRCH)) {
+            fprintf(stderr, "Process %d exited during PT_DETACH.\n", pid);
+            return ESRCH;
+        }
+        if (detachError == EBUSY && attempt == 100 && !sentSigstop) {
+            sentSigstop = 1;
+            kill(pid, SIGSTOP);
+        }
         if (detachError != EBUSY && detachError != EAGAIN && detachError != EINTR) {
             break;
         }
-        usleep(20000);
+        usleep(5000);
     }
 
     if (!detached) {
+        if (detachError == EINVAL && isBeingDebugged(pid)) {
+            return 0;
+        }
         fprintf(stderr, "PT_DETACH failed for pid %d: %s\n", pid, strerror(detachError));
         return detachError;
     }

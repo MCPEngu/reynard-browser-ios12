@@ -19,7 +19,7 @@ final class JITController {
     private var hasHandledFailure = false
     private(set) var isJITLessModeActive = false
     private var pendingFailureAction: (() -> Void)?
-    private let preflightTimeoutSeconds: Int = 5
+    private let preflightTimeoutSeconds: Int = 6
     private let failurePresentationRetryLimit = 12
     
     private init() {}
@@ -167,11 +167,22 @@ final class JITController {
             }
             self.attachedPIDs.insert(pid)
             self.schedulePreflightWatchdog(for: pid)
-            self.attachToProcess(pid: pid)
+            if self.usePtraceJIT() {
+                DispatchQueue.global(qos: .userInitiated).async {
+                    self.attachToProcess(pid: pid)
+                }
+            } else {
+                self.attachToProcess(pid: pid)
+            }
         }
     }
     
     private func attachToProcess(pid: Int32) {
+        defer {
+            attachQueue.async {
+                self.attachedPIDs.remove(pid)
+            }
+        }
         do {
             try JITEnabler.shared.enableJIT(forPID: pid, hasTXMSupport: hasTXMSupport())
             cancelPreflightWatchdog(for: pid)
@@ -180,41 +191,55 @@ final class JITController {
             let nsError = error as NSError
             cancelPreflightWatchdog(for: pid)
             ReportJITStatusForChild(pid, false, newJITRuntimeInfo())
+            let targetExited = (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ESRCH)) ||
+                (usePtraceJIT() && kill(pid, 0) == -1 && errno == ESRCH)
+            if targetExited {
+                return
+            }
             handleJITFailure(error: nsError)
         }
     }
     
     private func schedulePreflightWatchdog(for pid: Int32) {
-        var watchdog: DispatchWorkItem?
-        watchdog = DispatchWorkItem { [weak self] in
-            guard let self else {
+        watchdogQueue.async {
+            self.preflightWatchdogs[pid]?.cancel()
+            var watchdog: DispatchWorkItem?
+            watchdog = DispatchWorkItem { [weak self] in
+                guard let self else {
+                    return
+                }
+                
+                guard let watchdog, !watchdog.isCancelled else {
+                    return
+                }
+                
+                self.preflightWatchdogs.removeValue(forKey: pid)
+                ReportJITStatusForChild(pid, false, self.newJITRuntimeInfo())
+                self.handleJITFailure(error: NSError(domain: "Reynard.JIT", code: Int(ETIMEDOUT), userInfo: nil))
+            }
+            
+            guard let watchdog else {
                 return
             }
             
-            guard let watchdog, !watchdog.isCancelled else {
-                return
-            }
-            
-            ReportJITStatusForChild(pid, false, newJITRuntimeInfo())
-            self.handleJITFailure(error: NSError(domain: "Reynard.JIT", code: Int(ETIMEDOUT), userInfo: nil))
+            self.preflightWatchdogs[pid] = watchdog
+            self.watchdogQueue.asyncAfter(deadline: .now() + .seconds(self.preflightTimeoutSeconds), execute: watchdog)
         }
-        
-        guard let watchdog else {
-            return
-        }
-        
-        preflightWatchdogs[pid] = watchdog
-        watchdogQueue.asyncAfter(deadline: .now() + .seconds(preflightTimeoutSeconds), execute: watchdog)
     }
     
     private func cancelPreflightWatchdog(for pid: Int32) {
-        preflightWatchdogs[pid]?.cancel()
-        preflightWatchdogs.removeValue(forKey: pid)
+        watchdogQueue.async {
+            self.preflightWatchdogs[pid]?.cancel()
+            self.preflightWatchdogs.removeValue(forKey: pid)
+        }
     }
     
     private func cancelAllPreflightWatchdogs() {
-        for pid in preflightWatchdogs.keys {
-            cancelPreflightWatchdog(for: pid)
+        watchdogQueue.async {
+            for watchdog in self.preflightWatchdogs.values {
+                watchdog.cancel()
+            }
+            self.preflightWatchdogs.removeAll()
         }
     }
     
