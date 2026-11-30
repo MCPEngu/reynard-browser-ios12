@@ -42,7 +42,6 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
     private let privateBrowsingSwitch = UISwitch()
     private var addon: Addon?
     private var isUpdatingAddon = false
-    private var addonUpdateObserver: NSObjectProtocol?
     
     private var displayedSections: [Section] {
         var sections: [Section] = []
@@ -145,31 +144,18 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
         fatalError("init(coder:) has not been implemented")
     }
     
-    deinit {
-        if let addonUpdateObserver {
-            NotificationCenter.default.removeObserver(addonUpdateObserver)
-        }
-    }
-    
     override func viewDidLoad() {
         super.viewDidLoad()
         configureSwitches()
         if let cachedAddon = AddonRuntime.shared.cachedAddon(byID: addonID) {
             display(addon: cachedAddon)
         }
-        addonUpdateObserver = NotificationCenter.default.addObserver(
-            forName: .geckoViewAddonDidUpdate,
-            object: nil,
-            queue: .main
-        ) { [weak self] notification in
-            guard let self,
-                  !self.isUpdatingAddon,
-                  let updatedAddon = notification.userInfo?["addon"] as? Addon,
-                  updatedAddon.id == self.addonID else {
-                return
-            }
-            self.display(addon: updatedAddon)
-        }
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAddonDidUpdate(_:)),
+            name: .geckoViewAddonDidUpdate,
+            object: nil
+        )
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -280,6 +266,15 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
     }
     
     // MARK: - Actions
+    
+    @objc private func handleAddonDidUpdate(_ notification: Notification) {
+        guard !isUpdatingAddon,
+              let updatedAddon = notification.userInfo?["addon"] as? Addon,
+              updatedAddon.id == addonID else {
+            return
+        }
+        display(addon: updatedAddon)
+    }
     
     @objc private func privateBrowsingSwitchChanged(_ sender: UISwitch) {
         guard !isUpdatingAddon else {
