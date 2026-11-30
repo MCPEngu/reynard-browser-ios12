@@ -124,6 +124,7 @@ final class TabOverview: UIView {
     
     private var appliesNextTabChangesWithoutAnimation = false
     private var holdsTabChanges = false
+    private var needsDeferredReload = false
     
     // MARK: - Lifecycle
     
@@ -199,6 +200,9 @@ final class TabOverview: UIView {
     }
     
     func setPresented(_ presented: Bool, animated: Bool) {
+        if presented {
+            reloadIfNeededBeforePresentation()
+        }
         presentation.setPresented(presented, animated: animated)
     }
     
@@ -215,14 +219,34 @@ final class TabOverview: UIView {
     }
     
     func reloadTabs() {
+        guard isPresented || isTransitionRunning else {
+            needsDeferredReload = true
+            return
+        }
+        needsDeferredReload = false
         collection.reloadTabCards()
         updateToolbarState()
+    }
+
+    func reloadIfNeededBeforePresentation() {
+        guard needsDeferredReload else {
+            return
+        }
+        needsDeferredReload = false
+        collection.reloadTabCards()
+        updateToolbarState()
+        layoutIfNeeded()
     }
     
     func applyPendingTabChanges() {
         guard !holdsTabChanges else {
             return
         }
+        guard isPresented || isTransitionRunning else {
+            needsDeferredReload = true
+            return
+        }
+        needsDeferredReload = false
         
         if appliesNextTabChangesWithoutAnimation {
             appliesNextTabChangesWithoutAnimation = false
@@ -243,7 +267,11 @@ final class TabOverview: UIView {
     
     func releaseTabChanges() {
         holdsTabChanges = false
-        reloadTabs()
+        if isPresented || isTransitionRunning {
+            reloadTabs()
+        } else {
+            needsDeferredReload = true
+        }
     }
     
     func refreshTab(at index: Int, mode: TabMode) {

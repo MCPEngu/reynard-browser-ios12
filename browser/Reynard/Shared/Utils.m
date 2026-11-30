@@ -45,10 +45,10 @@ void updateJetsamControl(pid_t pid) {
     if (!getEntitlementValue(@"com.apple.private.memorystatus")) return;
     
     uint64_t physicalMemoryMB = NSProcessInfo.processInfo.physicalMemory >> 20;
-    double memoryRatio = physicalMemoryMB <= 1024 ? 0.40 : 0.75;
+    double memoryRatio = physicalMemoryMB <= 1024 ? 0.35 : 0.75;
     int limit = (int)(physicalMemoryMB * memoryRatio);
-    if (physicalMemoryMB <= 1024 && limit > 384) {
-        limit = 384;
+    if (physicalMemoryMB <= 1024 && limit > 320) {
+        limit = 320;
     }
     if (memorystatus_control(MEMORYSTATUS_CMD_SET_JETSAM_TASK_LIMIT, pid, limit, NULL, 0) == -1) {
         NSLog(@"Failed to set Jetsam task limit to %d MB for pid %d: error: %s", limit, pid, strerror(errno));

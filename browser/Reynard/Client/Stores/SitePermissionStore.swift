@@ -125,6 +125,7 @@ final class SitePermissionStore {
     private let stateQueue = DispatchQueue(label: "com.mcpengu1.Reynard.SitePermissionStore.Queue", qos: .utility)
     private var database: OpaquePointer?
     private var privateActions: [ObjectIdentifier: [String: [SitePermission: SitePermissionAction]]] = [:]
+    private var persistedActionsCache: [String: [SitePermission: SitePermissionAction]]?
     private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
     
     // MARK: - Lifecycle
@@ -151,6 +152,9 @@ final class SitePermissionStore {
             configureDatabaseLocked()
             createSchemaLocked()
         }
+        stateQueue.async {
+            _ = self.executeLocked("PRAGMA wal_checkpoint(PASSIVE);")
+        }
     }
     
     deinit {
@@ -166,6 +170,12 @@ final class SitePermissionStore {
     
     // MARK: - Permissions
     
+    func checkpointOnBackground() {
+        stateQueue.async {
+            _ = self.executeLocked("PRAGMA wal_checkpoint(TRUNCATE);")
+        }
+    }
+
     func resolvedAction(for permission: SitePermission, host: String, session: GeckoSession) -> SitePermissionAction {
         let host = URLUtils.normalizedHost(host) ?? ""
         return stateQueue.sync {
@@ -173,7 +183,7 @@ final class SitePermissionStore {
             if session.isPrivateMode {
                 resolvedAction = privateActions[ObjectIdentifier(session)]?[host]?[permission] ?? SiteSettingsUtils.defaultAction(for: permission)
             } else {
-                resolvedAction = actionLocked(for: permission, host: host) ?? SiteSettingsUtils.defaultAction(for: permission)
+                resolvedAction = ensurePersistedActionsCacheLocked()[host]?[permission] ?? SiteSettingsUtils.defaultAction(for: permission)
             }
             
             if SiteSettingsUtils.isSystemDisabled(permission) {
@@ -182,6 +192,28 @@ final class SitePermissionStore {
             
             return resolvedAction
         }
+    }
+
+    private func ensurePersistedActionsCacheLocked() -> [String: [SitePermission: SitePermissionAction]] {
+        if let persistedActionsCache {
+            return persistedActionsCache
+        }
+        var cache: [String: [SitePermission: SitePermissionAction]] = [:]
+        if let statement = prepareStatementLocked("SELECT host, permission_key, action FROM site_permissions;") {
+            defer {
+                sqlite3_finalize(statement)
+            }
+            while sqlite3_step(statement) == SQLITE_ROW {
+                let host = string(from: statement, at: 0)
+                guard let permission = SitePermission(rawValue: string(from: statement, at: 1)),
+                      let action = SitePermissionAction(rawValue: string(from: statement, at: 2)) else {
+                    continue
+                }
+                cache[host, default: [:]][permission] = action
+            }
+        }
+        persistedActionsCache = cache
+        return cache
     }
     
     func scheduleActionUpdate(_ action: SitePermissionAction, for permission: SitePermission, host: String, session: GeckoSession) {
@@ -265,6 +297,8 @@ final class SitePermissionStore {
         _ = executeLocked("PRAGMA journal_mode = WAL;")
         _ = executeLocked("PRAGMA synchronous = NORMAL;")
         _ = executeLocked("PRAGMA temp_store = MEMORY;")
+        _ = executeLocked("PRAGMA wal_autocheckpoint = 100;")
+        _ = executeLocked("PRAGMA cache_size = -512;")
         sqlite3_busy_timeout(database, 2_500)
     }
     
@@ -364,7 +398,9 @@ final class SitePermissionStore {
         if session.isPrivateMode {
             privateActions[ObjectIdentifier(session), default: [:]][host, default: [:]][permission] = action
         } else {
-            _ = upsertActionLocked(action, for: permission, host: host, updatedAt: Date())
+            if upsertActionLocked(action, for: permission, host: host, updatedAt: Date()) {
+                persistedActionsCache?[host, default: [:]][permission] = action
+            }
         }
     }
     
@@ -395,7 +431,11 @@ final class SitePermissionStore {
         
         bind(host, to: statement, at: 1)
         bind(permission.rawValue, to: statement, at: 2)
-        return sqlite3_step(statement) == SQLITE_DONE
+        let deleted = sqlite3_step(statement) == SQLITE_DONE
+        if deleted {
+            persistedActionsCache?[host]?[permission] = nil
+        }
+        return deleted
     }
     
     private func hostsLocked(for permission: SitePermission, action: SitePermissionAction) -> [(host: String, updatedAt: Date)] {

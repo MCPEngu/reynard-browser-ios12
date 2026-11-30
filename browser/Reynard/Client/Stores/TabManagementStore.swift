@@ -586,6 +586,7 @@ final class TabManagementStore {
         _ = executeLocked("PRAGMA synchronous = NORMAL;")
         _ = executeLocked("PRAGMA temp_store = MEMORY;")
         _ = executeLocked("PRAGMA wal_autocheckpoint = 100;")
+        _ = executeLocked("PRAGMA cache_size = -512;")
         sqlite3_busy_timeout(database, 2_500)
     }
     

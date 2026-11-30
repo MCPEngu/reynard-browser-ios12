@@ -196,6 +196,11 @@ final class SessionManager {
                     try await session.flushSessionState()
                 }
                 tabStore.flushPendingWrites()
+                HistoryStore.shared.checkpointOnBackground()
+                BookmarkStore.shared.checkpointOnBackground()
+                SiteSettingsStore.shared.checkpointOnBackground()
+                SitePermissionStore.shared.checkpointOnBackground()
+                FaviconStore.shared.checkpointOnBackground()
             } catch {
                 NSLog("Failed to persist session state before suspension: %@", "\(error)")
             }
@@ -212,6 +217,10 @@ final class SessionManager {
     
     // MARK: - External Responses
     
+    func hasActiveExternalResponse(for session: GeckoSession) -> Bool {
+        return externalResponseReferenceCounts[ObjectIdentifier(session)] != nil
+    }
+
     private func keepSessionActiveForExternalResponse(_ session: GeckoSession) {
         guard session.isOpen() else {
             return

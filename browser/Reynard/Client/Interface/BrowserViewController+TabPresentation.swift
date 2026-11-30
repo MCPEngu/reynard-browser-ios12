@@ -140,6 +140,9 @@ extension BrowserViewController: TabBarDataSource, TabOverviewDataSource, TabOve
     }
     
     func prepareTabOverviewPresentation() {
+        if !reynardIsAtLeastIOS(13) {
+            captureThumbnail(for: tabManager.selectedTab)
+        }
         homepageOverlayCoordinator.updatePresentation(animated: false)
         view.layoutIfNeeded()
     }

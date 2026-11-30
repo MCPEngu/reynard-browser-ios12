@@ -36,6 +36,7 @@ final class HistoryStore {
     private let stateQueue = DispatchQueue(label: "com.mcpengu1.Reynard.HistoryStore.Queue", qos: .userInitiated)
     private var database: OpaquePointer?
     private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+    private var visitedURLsCache: Set<String>?
     
     // MARK: - Lifecycle
     
@@ -60,6 +61,9 @@ final class HistoryStore {
             configureDatabaseLocked()
             createSchemaLocked()
         }
+        stateQueue.async {
+            _ = self.executeLocked("PRAGMA wal_checkpoint(PASSIVE);")
+        }
     }
     
     deinit {
@@ -80,8 +84,21 @@ final class HistoryStore {
     ) async throws -> HistoryImportReport {
         try await withCheckedThrowingContinuation { continuation in
             stateQueue.async {
+                self.visitedURLsCache = nil
                 continuation.resume(with: Result { try operation() })
             }
+        }
+    }
+
+    func checkpointOnBackground() {
+        stateQueue.async {
+            _ = self.executeLocked("PRAGMA wal_checkpoint(TRUNCATE);")
+        }
+    }
+
+    func purgeInMemoryCache() {
+        stateQueue.async {
+            self.visitedURLsCache = nil
         }
     }
     
@@ -168,10 +185,39 @@ final class HistoryStore {
     func visitedStatuses(for urls: [String]) async -> [Bool] {
         await withCheckedContinuation { continuation in
             stateQueue.async {
-                let statuses = urls.map { self.isVisitedLocked(urlString: $0) }
+                let visited = self.ensureVisitedURLsCacheLocked()
+                let statuses = urls.map { urlString in
+                    if visited.contains(urlString) {
+                        return true
+                    }
+                    guard let url = URL(string: urlString),
+                          URLUtils.isWebURL(url) else {
+                        return false
+                    }
+                    return visited.contains(url.absoluteString)
+                }
                 continuation.resume(returning: statuses)
             }
         }
+    }
+
+    private func ensureVisitedURLsCacheLocked() -> Set<String> {
+        if let visitedURLsCache {
+            return visitedURLsCache
+        }
+        var visited = Set<String>()
+        if let statement = prepareStatementLocked("SELECT url FROM history WHERE visit_count > 0;") {
+            defer {
+                sqlite3_finalize(statement)
+            }
+            while sqlite3_step(statement) == SQLITE_ROW {
+                if let cString = sqlite3_column_text(statement, 0) {
+                    visited.insert(String(cString: cString))
+                }
+            }
+        }
+        visitedURLsCache = visited
+        return visited
     }
     
     func updatePageTitle(for pageURL: URL, title: String) {
@@ -248,6 +294,8 @@ final class HistoryStore {
         _ = executeLocked("PRAGMA journal_mode = WAL;")
         _ = executeLocked("PRAGMA synchronous = NORMAL;")
         _ = executeLocked("PRAGMA temp_store = MEMORY;")
+        _ = executeLocked("PRAGMA wal_autocheckpoint = 100;")
+        _ = executeLocked("PRAGMA cache_size = -1024;")
         sqlite3_busy_timeout(database, 2_500)
     }
     
@@ -317,7 +365,8 @@ final class HistoryStore {
             rollbackTransactionLocked()
             return false
         }
-        
+
+        visitedURLsCache?.insert(url.absoluteString)
         return true
     }
     
@@ -340,7 +389,11 @@ final class HistoryStore {
             return false
         }
         
-        return sqlite3_changes(database) > 0
+        let changed = sqlite3_changes(database) > 0
+        if changed {
+            visitedURLsCache = nil
+        }
+        return changed
     }
     
     private func deleteHistoryItemLocked(id: Int64) -> Bool {
@@ -360,7 +413,11 @@ final class HistoryStore {
             return false
         }
         
-        return sqlite3_changes(database) > 0
+        let changed = sqlite3_changes(database) > 0
+        if changed {
+            visitedURLsCache = nil
+        }
+        return changed
     }
     
     private func hideFromSuggestionsLocked(siteID: Int64) -> Bool {
@@ -380,7 +437,11 @@ final class HistoryStore {
             return false
         }
         
-        return sqlite3_changes(database) > 0
+        let changed = sqlite3_changes(database) > 0
+        if changed {
+            visitedURLsCache = nil
+        }
+        return changed
     }
     
     private func clearHistoryLocked(since startDate: Date?) -> Bool {
@@ -406,7 +467,8 @@ final class HistoryStore {
             rollbackTransactionLocked()
             return false
         }
-        
+
+        visitedURLsCache = nil
         return true
     }
     

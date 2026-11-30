@@ -59,7 +59,8 @@ extension BrowserViewController: TabManagerDelegate {
         toolbarController.reset()
         tabBar.setPendingExpansion(to: nil)
         
-        if tab.state.loadingState.isLoading {
+        isSelectedTabLoading = tab.state.loadingState.isLoading
+        if isSelectedTabLoading {
             toolbarController.lock(for: .pageNavigation)
         }
         
@@ -174,28 +175,31 @@ extension BrowserViewController: TabManagerDelegate {
             
         case .loading:
             if isSelectedTab {
+                let isLoading = tab.state.loadingState.isLoading
+                let wasLoading = isSelectedTabLoading
+                isSelectedTabLoading = isLoading
+
                 browserChrome.addressBar.setLoadingProgress(
                     tab.state.loadingState.progress,
-                    isLoading: tab.state.loadingState.isLoading
+                    isLoading: isLoading
                 )
                 
-                if tab.state.loadingState.isLoading {
+                if isLoading && !wasLoading {
                     contentView.updateLoadError(for: tab)
                     contentView.resetScrollTracking()
                     toolbarController.lock(for: .pageNavigation)
-                } else {
+                } else if !isLoading && wasLoading {
                     toolbarController.unlock(for: .pageNavigation)
-                }
-                
-                if !tab.state.loadingState.isLoading {
                     contentView.finishHistoryLoad()
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self,
-                              tab === self.tabManager.selectedTab else {
-                            return
+                    if reynardIsAtLeastIOS(13) {
+                        DispatchQueue.main.async { [weak self] in
+                            guard let self,
+                                  tab === self.tabManager.selectedTab else {
+                                return
+                            }
+                            
+                            self.captureThumbnail(for: tab)
                         }
-                        
-                        self.captureThumbnail(for: tab)
                     }
                 }
             }

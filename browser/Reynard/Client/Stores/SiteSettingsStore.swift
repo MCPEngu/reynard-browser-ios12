@@ -46,6 +46,7 @@ final class SiteSettingsStore {
     private let stateQueue = DispatchQueue(label: "com.mcpengu1.Reynard.SiteSettingsStore.Queue", qos: .utility)
     private var database: OpaquePointer?
     private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+    private var settingsByHostCache: [String: SiteSettingsRecord]?
     
     // MARK: - Lifecycle
     
@@ -71,6 +72,9 @@ final class SiteSettingsStore {
             configureDatabaseLocked()
             createSchemaLocked()
         }
+        stateQueue.async {
+            _ = self.executeLocked("PRAGMA wal_checkpoint(PASSIVE);")
+        }
     }
     
     deinit {
@@ -86,14 +90,32 @@ final class SiteSettingsStore {
     
     // MARK: - Settings
     
+    func checkpointOnBackground() {
+        stateQueue.async {
+            _ = self.executeLocked("PRAGMA wal_checkpoint(TRUNCATE);")
+        }
+    }
+
     func settings(for host: String) -> SiteSettingsRecord? {
         guard let host = URLUtils.normalizedHost(host) else {
             return nil
         }
         
         return stateQueue.sync {
-            settingsLocked(for: host)
+            ensureSettingsCacheLocked()[host]
         }
+    }
+
+    private func ensureSettingsCacheLocked() -> [String: SiteSettingsRecord] {
+        if let settingsByHostCache {
+            return settingsByHostCache
+        }
+        var map: [String: SiteSettingsRecord] = [:]
+        for record in settingsLocked(where: nil) {
+            map[record.host] = record
+        }
+        settingsByHostCache = map
+        return map
     }
     
     func allSettings() -> [SiteSettingsRecord] {
@@ -127,6 +149,7 @@ final class SiteSettingsStore {
         }
         
         return stateQueue.sync {
+            settingsByHostCache = nil
             if value == Prefs.BrowsingSettings.defaultPageZoomLevel {
                 return clearSettingLocked(.pageZoom, for: host)
             }
@@ -141,7 +164,8 @@ final class SiteSettingsStore {
         }
         
         return stateQueue.sync {
-            setTextSettingLocked(mode.rawValue, column: .websiteMode, for: host)
+            settingsByHostCache = nil
+            return setTextSettingLocked(mode.rawValue, column: .websiteMode, for: host)
         }
     }
     
@@ -151,6 +175,7 @@ final class SiteSettingsStore {
         }
         
         return stateQueue.sync {
+            settingsByHostCache = nil
             if enabled == Prefs.BrowsingSettings.useReaderAutomatically {
                 return clearSettingLocked(.readerMode, for: host)
             }
@@ -165,7 +190,8 @@ final class SiteSettingsStore {
         }
         
         return stateQueue.sync {
-            clearSettingLocked(.pageZoom, for: host)
+            settingsByHostCache = nil
+            return clearSettingLocked(.pageZoom, for: host)
         }
     }
     
@@ -175,7 +201,8 @@ final class SiteSettingsStore {
         }
         
         return stateQueue.sync {
-            clearSettingLocked(.websiteMode, for: host)
+            settingsByHostCache = nil
+            return clearSettingLocked(.websiteMode, for: host)
         }
     }
     
@@ -185,7 +212,8 @@ final class SiteSettingsStore {
         }
         
         return stateQueue.sync {
-            clearSettingLocked(.readerMode, for: host)
+            settingsByHostCache = nil
+            return clearSettingLocked(.readerMode, for: host)
         }
     }
     
@@ -195,25 +223,29 @@ final class SiteSettingsStore {
         }
         
         return stateQueue.sync {
-            deleteSettingsLocked(for: host)
+            settingsByHostCache = nil
+            return deleteSettingsLocked(for: host)
         }
     }
     
     func clearAllSettings() -> Bool {
         return stateQueue.sync {
-            executeLocked("DELETE FROM site_settings;")
+            settingsByHostCache = nil
+            return executeLocked("DELETE FROM site_settings;")
         }
     }
     
     func clearAllPageZoomSettings() -> Bool {
         return stateQueue.sync {
-            clearAllSettingsLocked(column: .pageZoom)
+            settingsByHostCache = nil
+            return clearAllSettingsLocked(column: .pageZoom)
         }
     }
     
     func clearAllReaderModeSettings() -> Bool {
         return stateQueue.sync {
-            clearAllSettingsLocked(column: .readerMode)
+            settingsByHostCache = nil
+            return clearAllSettingsLocked(column: .readerMode)
         }
     }
     
@@ -250,6 +282,8 @@ final class SiteSettingsStore {
         _ = executeLocked("PRAGMA journal_mode = WAL;")
         _ = executeLocked("PRAGMA synchronous = NORMAL;")
         _ = executeLocked("PRAGMA temp_store = MEMORY;")
+        _ = executeLocked("PRAGMA wal_autocheckpoint = 100;")
+        _ = executeLocked("PRAGMA cache_size = -512;")
         sqlite3_busy_timeout(database, 2_500)
     }
     

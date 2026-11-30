@@ -65,6 +65,7 @@ final class BrowserWindow {
     
     func sceneWillResignActive() {
         rootViewController.screenOrientationController.stop()
+        browser.tabManager.flushPendingPersistState()
         browser.sessionManager.applicationWillResignActive()
     }
     

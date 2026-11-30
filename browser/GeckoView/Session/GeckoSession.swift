@@ -56,11 +56,21 @@ public class GeckoSession {
     
     // MARK: - Delegates
     
+    private var hasAppliedSettingsToOpenSession = false
+
     public func updateSettings(_ settings: GeckoSessionSettings) {
+        let changed = self.settings != settings
         self.settings = settings
         GeckoRuntime.setLocale(acceptLanguages: settings.language.acceptLanguages)
         
-        guard isOpen() else { return }
+        guard isOpen() else {
+            hasAppliedSettingsToOpenSession = false
+            return
+        }
+        guard changed || !hasAppliedSettingsToOpenSession else {
+            return
+        }
+        hasAppliedSettingsToOpenSession = true
         
         dispatcher.dispatch(
             type: "GeckoView:UpdateSettings",

@@ -93,6 +93,8 @@ final class BookmarkStore {
     private let stateQueue = DispatchQueue(label: "com.mcpengu1.Reynard.BookmarkStore.Queue", qos: .userInitiated)
     private var database: OpaquePointer?
     private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+    private var bookmarkedURLSetCache: Set<String>?
+    private var favoriteURLSetCache: Set<String>?
     
     // MARK: - Lifecycle
     
@@ -122,6 +124,9 @@ final class BookmarkStore {
                 seedDefaultBookmarksLocked()
             }
         }
+        stateQueue.async {
+            _ = self.executeLocked("PRAGMA wal_checkpoint(PASSIVE);")
+        }
     }
     
     deinit {
@@ -146,9 +151,15 @@ final class BookmarkStore {
                     continuation.resume(throwing: BookmarkDataError.databaseUnavailable)
                     return
                 }
-                
+                self.invalidateURLSetCachesLocked()
                 continuation.resume(with: Result { try operation(database) })
             }
+        }
+    }
+
+    func checkpointOnBackground() {
+        stateQueue.async {
+            _ = self.executeLocked("PRAGMA wal_checkpoint(TRUNCATE);")
         }
     }
     
@@ -192,7 +203,13 @@ final class BookmarkStore {
     
     func bookmark(savedFor url: URL) -> BookmarkSnapshot? {
         stateQueue.sync {
-            bookmarkSnapshotLocked(url: url)
+            let urlString = url.absoluteString
+            let normalized = URLUtils.normalizedURLStringForMatching(from: urlString)
+            let urlSet = ensureBookmarkedURLSetCacheLocked()
+            guard urlSet.contains(urlString) || urlSet.contains(normalized) else {
+                return nil
+            }
+            return bookmarkSnapshotLocked(url: url)
         }
     }
     
@@ -211,8 +228,75 @@ final class BookmarkStore {
     
     func isSavedInFavorites(_ url: URL) -> Bool {
         stateQueue.sync {
-            containsBookmarkLocked(url: url, inFolderHierarchyWithGUID: Constants.favoritesFolderGUID)
+            let urlString = url.absoluteString
+            let normalized = URLUtils.normalizedURLStringForMatching(from: urlString)
+            let favSet = ensureFavoriteURLSetCacheLocked()
+            return favSet.contains(urlString) || favSet.contains(normalized)
         }
+    }
+
+    private func invalidateURLSetCachesLocked() {
+        bookmarkedURLSetCache = nil
+        favoriteURLSetCache = nil
+    }
+
+    private func ensureBookmarkedURLSetCacheLocked() -> Set<String> {
+        if let bookmarkedURLSetCache {
+            return bookmarkedURLSetCache
+        }
+        var set = Set<String>()
+        if let statement = prepareStatementLocked(
+            "SELECT url, stripped_url FROM \(Constants.bookmarkTableName) WHERE type = ?;"
+        ) {
+            defer {
+                sqlite3_finalize(statement)
+            }
+            sqlite3_bind_int64(statement, 1, BookmarkNodeType.bookmark.rawValue)
+            while sqlite3_step(statement) == SQLITE_ROW {
+                let u = string(from: statement, at: 0)
+                let s = string(from: statement, at: 1)
+                if !u.isEmpty { set.insert(u) }
+                if !s.isEmpty { set.insert(s) }
+            }
+        }
+        bookmarkedURLSetCache = set
+        return set
+    }
+
+    private func ensureFavoriteURLSetCacheLocked() -> Set<String> {
+        if let favoriteURLSetCache {
+            return favoriteURLSetCache
+        }
+        var set = Set<String>()
+        if let statement = prepareStatementLocked(
+            """
+            WITH RECURSIVE descendants(guid) AS (
+             SELECT ?
+             UNION ALL
+             SELECT s.child
+             FROM \(Constants.structureTableName) AS s
+             JOIN descendants AS d ON s.parent = d.guid
+            )
+            SELECT b.url, b.stripped_url
+            FROM \(Constants.bookmarkTableName) AS b
+            JOIN descendants AS d ON d.guid = b.guid
+            WHERE b.type = ?;
+            """
+        ) {
+            defer {
+                sqlite3_finalize(statement)
+            }
+            bind(Constants.favoritesFolderGUID, to: statement, at: 1)
+            sqlite3_bind_int64(statement, 2, BookmarkNodeType.bookmark.rawValue)
+            while sqlite3_step(statement) == SQLITE_ROW {
+                let u = string(from: statement, at: 0)
+                let s = string(from: statement, at: 1)
+                if !u.isEmpty { set.insert(u) }
+                if !s.isEmpty { set.insert(s) }
+            }
+        }
+        favoriteURLSetCache = set
+        return set
     }
     
     func favoritesFolderHierarchy() -> BookmarkFolderHierarchySnapshot {
@@ -488,6 +572,8 @@ final class BookmarkStore {
         _ = executeLocked("PRAGMA journal_mode = WAL;")
         _ = executeLocked("PRAGMA synchronous = NORMAL;")
         _ = executeLocked("PRAGMA temp_store = MEMORY;")
+        _ = executeLocked("PRAGMA wal_autocheckpoint = 100;")
+        _ = executeLocked("PRAGMA cache_size = -512;")
         sqlite3_busy_timeout(database, 2_500)
     }
     
@@ -1622,6 +1708,7 @@ final class BookmarkStore {
     }
     
     private func postDidChange() {
+        invalidateURLSetCachesLocked()
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .bookmarkStoreDidChange, object: self)
         }

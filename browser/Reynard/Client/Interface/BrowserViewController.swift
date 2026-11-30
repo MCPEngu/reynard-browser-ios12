@@ -69,6 +69,7 @@ final class BrowserViewController: UIViewController {
     private let allowsSidebarHosting: Bool
     private(set) var startup: TabStartup?
     private var shouldRestoreContentFocus = false
+    var isSelectedTabLoading = false
     private(set) var browserLayout = BrowserLayout.initial(
         interfaceIdiom: UIDevice.current.userInterfaceIdiom
     )
@@ -1007,6 +1008,11 @@ final class BrowserViewController: UIViewController {
         selectedSession.focusForHardwareKeyboard()
     }
     
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        tabManager.handleMemoryWarning()
+    }
+
     private var presentedControllerInHierarchy: UIViewController? {
         var controller: UIViewController? = self
         while let currentController = controller {

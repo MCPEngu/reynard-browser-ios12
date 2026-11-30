@@ -35,23 +35,14 @@ extension BrowserViewController {
         return tab.thumbnail
     }
     
-    private static var lastLegacyHistoryCapture: (tabID: UUID, url: String, timestamp: TimeInterval)?
-
     func captureHistoryThumbnail(isPreparedForNavigation: Bool = false) {
-        guard let tab = tabManager.selectedTab,
-              let url = tab.url else {
+        if !reynardIsAtLeastIOS(13) {
             return
         }
 
-        if !reynardIsAtLeastIOS(13) {
-            let now = ProcessInfo.processInfo.systemUptime
-            if let last = Self.lastLegacyHistoryCapture,
-               last.tabID == tab.id,
-               last.url == url,
-               now - last.timestamp < 2.0 {
-                return
-            }
-            Self.lastLegacyHistoryCapture = (tab.id, url, now)
+        guard let tab = tabManager.selectedTab,
+              let url = tab.url else {
+            return
         }
 
         guard let thumbnail = makeWebThumbnail(for: tab) else {

@@ -76,7 +76,13 @@ public class GeckoRuntime {
         return GeckoRuntimeBridge.version()
     }
     
+    private static var lastAppliedAcceptLanguages: String?
+
     public static func setLocale(acceptLanguages: String) {
+        guard lastAppliedAcceptLanguages != acceptLanguages else {
+            return
+        }
+        lastAppliedAcceptLanguages = acceptLanguages
         GeckoEventDispatcherWrapper.runtimeInstance.dispatch(
             type: "GeckoView:SetLocale",
             message: [

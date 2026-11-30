@@ -72,6 +72,11 @@ enum LegacyWindowBootstrap {
                 queue: nil
             ) { _ in
                 browserWindow?.setForeground(false)
+                HistoryStore.shared.checkpointOnBackground()
+                BookmarkStore.shared.checkpointOnBackground()
+                SiteSettingsStore.shared.checkpointOnBackground()
+                SitePermissionStore.shared.checkpointOnBackground()
+                FaviconStore.shared.checkpointOnBackground()
             }
         )
         observers.append(

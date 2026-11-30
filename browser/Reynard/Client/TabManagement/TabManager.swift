@@ -186,6 +186,8 @@ final class TabManager: NSObject {
     private let systemMediaSession = SystemMediaSession.shared
     private let networkMonitor = NWPathMonitor()
     private var selectionCounter = 0
+    private var pendingPersistWorkItem: DispatchWorkItem?
+    private static let isLowMemoryDevice = (ProcessInfo.processInfo.physicalMemory >> 20) <= 1024
     
     private var windowID: UUID?
     
@@ -286,6 +288,29 @@ final class TabManager: NSObject {
     // MARK: - State Updates
     
     func persistState() {
+        guard windowID != nil else {
+            return
+        }
+        
+        pendingPersistWorkItem?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in
+            self?.performPersistStateNow()
+        }
+        pendingPersistWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.75, execute: workItem)
+    }
+
+    func flushPendingPersistState() {
+        guard let pendingPersistWorkItem else {
+            return
+        }
+        pendingPersistWorkItem.cancel()
+        self.pendingPersistWorkItem = nil
+        performPersistStateNow()
+    }
+
+    private func performPersistStateNow() {
+        pendingPersistWorkItem = nil
         guard let windowID else {
             return
         }
@@ -298,6 +323,41 @@ final class TabManager: NSObject {
             selectedPrivateTabID: privateTabList.selectedTab?.id,
             selectedTabMode: selectedTabMode
         )
+    }
+
+    func suspendInactiveTabs(keepingAtMost maxBackgroundTabs: Int, forceUnderMemoryPressure: Bool = false) {
+        guard sessionManager.isForeground else {
+            return
+        }
+
+        let currentSelectedTab = selectedTab
+        let openCandidates = (regularTabs + privateTabs).filter { tab in
+            tab !== currentSelectedTab &&
+            tab.session.isOpen() &&
+            !tab.state.isPlayingAudio &&
+            !sessionManager.hasActiveExternalResponse(for: tab.session) &&
+            (forceUnderMemoryPressure || !tab.state.loadingState.isLoading)
+        }
+        guard openCandidates.count > maxBackgroundTabs else {
+            return
+        }
+
+        let sorted = openCandidates.sorted { $0.state.selectionOrder > $1.state.selectionOrder }
+        for tab in sorted.dropFirst(maxBackgroundTabs) {
+            if let sessionState = tab.session.currentSessionState {
+                tab.state.tabSessionState = sessionState
+            }
+            prepareRestoration(for: tab)
+            sessionManager.close(tab.session)
+            tab.state.loadingState = .idle
+        }
+    }
+
+    func handleMemoryWarning() {
+        FaviconStore.shared.purgeInMemoryCache()
+        HistoryStore.shared.purgeInMemoryCache()
+        NavigationHistoryStore.shared.invalidateThumbnails()
+        suspendInactiveTabs(keepingAtMost: 0, forceUnderMemoryPressure: true)
     }
     
     func notifyUpdate(for tab: Tab, reason: TabManagerUpdateReason) {
@@ -498,6 +558,9 @@ final class TabManager: NSObject {
             selectTab(tab)
         } else {
             persistState()
+            if Self.isLowMemoryDevice {
+                suspendInactiveTabs(keepingAtMost: 1)
+            }
         }
         
         delegate?.tabManagerDidChangeTabs(self)
@@ -600,6 +663,8 @@ final class TabManager: NSObject {
         
         if target != .background {
             selectWithAnimation(newTab)
+        } else if Self.isLowMemoryDevice {
+            suspendInactiveTabs(keepingAtMost: 1)
         }
         
         return newSession
@@ -741,6 +806,9 @@ final class TabManager: NSObject {
         
         delegate?.tabManager(self, didSelect: tab, previous: previousTabInMode)
         persistState()
+        if Self.isLowMemoryDevice {
+            suspendInactiveTabs(keepingAtMost: 1)
+        }
     }
     
     private func selectWithAnimation(_ tab: Tab) {

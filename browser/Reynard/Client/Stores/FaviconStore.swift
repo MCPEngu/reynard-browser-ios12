@@ -92,12 +92,17 @@ final class FaviconStore {
     private let sqliteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
     private let urlImageCache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
-        cache.countLimit = 128
+        cache.countLimit = (ProcessInfo.processInfo.physicalMemory >> 20) <= 1024 ? 48 : 128
         return cache
     }()
     private let keyImageCache: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
-        cache.countLimit = 128
+        cache.countLimit = (ProcessInfo.processInfo.physicalMemory >> 20) <= 1024 ? 48 : 128
+        return cache
+    }()
+    private let missingURLCache: NSCache<NSString, NSNull> = {
+        let cache = NSCache<NSString, NSNull>()
+        cache.countLimit = 256
         return cache
     }()
     private var lastPruneDate: Date?
@@ -178,13 +183,29 @@ final class FaviconStore {
     
     // MARK: - Favicons
     
+    func checkpointOnBackground() {
+        stateQueue.async {
+            _ = self.executeLocked("PRAGMA wal_checkpoint(TRUNCATE);")
+        }
+    }
+
+    func purgeInMemoryCache() {
+        urlImageCache.removeAllObjects()
+        keyImageCache.removeAllObjects()
+        missingURLCache.removeAllObjects()
+    }
+
     func cachedFavicon(for pageURL: URL) -> UIImage? {
         let cacheKey = pageURL.absoluteString as NSString
         if let cached = urlImageCache.object(forKey: cacheKey) {
             return cached
         }
+        if missingURLCache.object(forKey: cacheKey) != nil {
+            return nil
+        }
         return stateQueue.sync {
             guard let image = cachedAssociationImageLocked(for: pageURL, now: Date())?.image else {
+                missingURLCache.setObject(NSNull(), forKey: cacheKey)
                 return nil
             }
             urlImageCache.setObject(image, forKey: cacheKey)
@@ -330,6 +351,7 @@ final class FaviconStore {
         _ = executeLocked("PRAGMA synchronous = NORMAL;")
         _ = executeLocked("PRAGMA temp_store = MEMORY;")
         _ = executeLocked("PRAGMA wal_autocheckpoint = 100;")
+        _ = executeLocked("PRAGMA cache_size = -512;")
         sqlite3_busy_timeout(database, 2_500)
     }
     
@@ -552,6 +574,7 @@ final class FaviconStore {
                 return nil
             }
             
+            missingURLCache.removeObject(forKey: pageURL.absoluteString as NSString)
             urlImageCache.setObject(image, forKey: pageURL.absoluteString as NSString)
             return image
         }
@@ -569,6 +592,7 @@ final class FaviconStore {
         }
         
         keyImageCache.setObject(remoteImage.image, forKey: imageKey as NSString)
+        missingURLCache.removeObject(forKey: pageURL.absoluteString as NSString)
         urlImageCache.setObject(remoteImage.image, forKey: pageURL.absoluteString as NSString)
         
         let scopeKey = faviconScopeKey(for: pageURL, iconURL: remoteImage.url)
