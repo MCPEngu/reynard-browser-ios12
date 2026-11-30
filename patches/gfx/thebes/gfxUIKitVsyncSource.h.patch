@@ -1,9 +1,9 @@
 diff --git a/gfx/thebes/gfxUIKitVsyncSource.h b/gfx/thebes/gfxUIKitVsyncSource.h
 new file mode 100644
-index 000000000000..b823b3174411
+index 0000000..c87aaa4
 --- /dev/null
 +++ b/gfx/thebes/gfxUIKitVsyncSource.h
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,22 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -21,6 +21,7 @@ index 000000000000..b823b3174411
 +class VsyncSource;
 +
 +already_AddRefed<VsyncSource> CreateUIKitVsyncSource();
++void SetUIKitVsyncBackgrounded(bool aBackgrounded);
 +
 +}  // namespace mozilla::gfx
 +

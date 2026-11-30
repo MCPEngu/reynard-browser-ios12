@@ -1,0 +1,230 @@
+diff --git a/gfx/webrender_bindings/RenderThread.cpp b/gfx/webrender_bindings/RenderThread.cpp
+index dcceb64..c992db5 100644
+--- a/gfx/webrender_bindings/RenderThread.cpp
++++ b/gfx/webrender_bindings/RenderThread.cpp
+@@ -4,13 +4,17 @@
+ 
+ #include "RenderThread.h"
+ 
++#include <memory>
++
+ #include "GLContext.h"
+ #include "GeckoProfiler.h"
+ #include "GfxInfoBase.h"
+ #include "OGLShaderProgram.h"
+ #include "base/task.h"
+ #include "gfxPlatform.h"
++#include "mozilla/Atomics.h"
+ #include "mozilla/BackgroundHangMonitor.h"
++#include "mozilla/Monitor.h"
+ #include "mozilla/Components.h"
+ #include "mozilla/PerfStats.h"
+ #include "mozilla/StaticPtr.h"
+@@ -51,6 +55,10 @@
+ #  include "mozilla/webrender/RenderAndroidSurfaceTextureHost.h"
+ #endif
+ 
++#ifdef XP_IOS
++#  include "GLContextEAGL.h"
++#endif
++
+ #ifdef MOZ_WIDGET_GTK
+ #  include "GLLibraryEGL.h"
+ #  include "mozilla/WidgetUtilsGtk.h"
+@@ -79,6 +87,13 @@ LazyLogModule gRenderThreadLog("RenderThread");
+ 
+ static StaticRefPtr<RenderThread> sRenderThread;
+ [[maybe_unused]] static mozilla::BackgroundHangMonitor* sBackgroundHangMonitor;
++
++static mozilla::Atomic<bool, mozilla::ReleaseAcquire> sIsBackgrounded(false);
++
++struct BackgroundSyncState {
++  Monitor mMonitor{"RenderThread::BackgroundSync"};
++  bool mDone = false;
++};
+ #ifdef DEBUG
+ static bool sRenderThreadEverStarted = false;
+ #endif
+@@ -305,6 +320,8 @@ void RenderThread::ShutDownTask() {
+   DCLayerTree::Shutdown();
+ #endif
+ 
++  mDeferredRemovedRenderers.clear();
++
+   ClearAllBlobImageResources();
+   ClearSingletonGL();
+   ClearSharedSurfacePool();
+@@ -424,7 +441,15 @@ void RenderThread::RemoveRenderer(wr::WindowId aWindowId) {
+     return;
+   }
+ 
+-  mRenderers.erase(aWindowId);
++  if (sIsBackgrounded) {
++    auto it = mRenderers.find(aWindowId);
++    if (it != mRenderers.end()) {
++      mDeferredRemovedRenderers.push_back(std::move(it->second));
++      mRenderers.erase(it);
++    }
++  } else {
++    mRenderers.erase(aWindowId);
++  }
+   sRendererCount = mRenderers.size();
+ 
+   if (mRenderers.empty()) {
+@@ -895,7 +920,8 @@ void RenderThread::UpdateAndRender(
+       markerName.c_str(), geckoprofiler::category::GRAPHICS,
+       Some(renderer->GetCompositorBridge()->GetInnerWindowId()));
+ 
+-  bool render = aParams.render;
++  bool backgrounded = sIsBackgrounded;
++  bool render = aParams.render && !backgrounded;
+   if (renderer->IsPaused()) {
+     render = false;
+   }
+@@ -907,7 +933,9 @@ void RenderThread::UpdateAndRender(
+                           renderer->GetCompositorBridge()));
+ 
+   wr::RenderedFrameId latestFrameId;
+-  if (render) {
++  if (backgrounded) {
++    // Skip all GL work while iOS has backgrounded the process.
++  } else if (render) {
+     latestFrameId = renderer->UpdateAndRender(aReadbackSize, aReadbackFormat,
+                                               aReadbackBuffer, aNeedsYFlip,
+                                               aParams, aStats);
+@@ -915,9 +943,11 @@ void RenderThread::UpdateAndRender(
+     renderer->Update();
+   }
+   // Check graphics reset status even when rendering is skipped.
+-  renderer->CheckGraphicsResetStatus(
+-      gfx::DeviceResetDetectPlace::WR_POST_UPDATE,
+-      /* aForce */ false);
++  if (!backgrounded) {
++    renderer->CheckGraphicsResetStatus(
++        gfx::DeviceResetDetectPlace::WR_POST_UPDATE,
++        /* aForce */ false);
++  }
+ 
+   TimeStamp end = TimeStamp::Now();
+   RefPtr<const WebRenderPipelineInfo> info = renderer->GetLastPipelineInfo();
+@@ -979,6 +1009,89 @@ void RenderThread::Pause(wr::WindowId aWindowId) {
+   UpdateActiveRendererCount();
+ }
+ 
++bool RenderThread::IsBackgrounded() { return sIsBackgrounded; }
++
++void RenderThread::EnterBackgroundSync() {
++  sIsBackgrounded = true;
++  if (RenderThread* rt = RenderThread::Get()) {
++    if (!rt->HasShutdown()) {
++      if (IsInRenderThread()) {
++        rt->EnterBackgroundOnRenderThread();
++      } else {
++        auto state = std::make_shared<BackgroundSyncState>();
++        rt->PostRunnable(NS_NewRunnableFunction(
++            "RenderThread::EnterBackgroundSync", [rt, state]() {
++              if (!rt->HasShutdown()) {
++                rt->EnterBackgroundOnRenderThread();
++              }
++              MonitorAutoLock lock(state->mMonitor);
++              state->mDone = true;
++              lock.Notify();
++            }));
++        MonitorAutoLock lock(state->mMonitor);
++        const TimeStamp deadline =
++            TimeStamp::Now() + TimeDuration::FromSeconds(2);
++        while (!state->mDone) {
++          TimeDuration remaining = deadline - TimeStamp::Now();
++          if (remaining <= TimeDuration::FromMilliseconds(0)) {
++            break;
++          }
++          if (lock.Wait(remaining) == CVStatus::Timeout) {
++            break;
++          }
++        }
++      }
++    }
++  }
++#ifdef XP_IOS
++  gl::SetIOSBackgroundGLBlocked(true);
++#endif
++}
++
++void RenderThread::LeaveBackground() {
++#ifdef XP_IOS
++  gl::SetIOSBackgroundGLBlocked(false);
++#endif
++  sIsBackgrounded = false;
++  if (RenderThread* rt = RenderThread::Get()) {
++    if (!rt->HasShutdown()) {
++      rt->PostRunnable(
++          NS_NewRunnableFunction("RenderThread::LeaveBackground", [rt]() {
++            if (!rt->HasShutdown()) {
++              rt->LeaveBackgroundOnRenderThread();
++            }
++          }));
++    }
++  }
++}
++
++void RenderThread::EnterBackgroundOnRenderThread() {
++  MOZ_RELEASE_ASSERT(IsInRenderThread());
++  for (auto& entry : mRenderers) {
++    entry.second->Pause();
++  }
++  if (mSingletonGL && mSingletonGL->MakeCurrent()) {
++    mSingletonGL->fFinish();
++  }
++}
++
++void RenderThread::LeaveBackgroundOnRenderThread() {
++  MOZ_RELEASE_ASSERT(IsInRenderThread());
++  if (sIsBackgrounded) {
++    return;
++  }
++  mDeferredRemovedRenderers.clear();
++  DeferredRenderTextureHostDestroy();
++  HandleRenderTextureOps();
++  for (auto& entry : mRenderers) {
++    entry.second->Resume();
++  }
++  if (mShaders) {
++    PostResumeShaderWarmupRunnable();
++  }
++  layers::CompositorManagerParent::ScheduleResumeComposite();
++}
++
+ bool RenderThread::Resume(wr::WindowId aWindowId) {
+   MOZ_RELEASE_ASSERT(IsInRenderThread());
+   LOG("enderThread::Resume() aWindowId %" PRIx64 "", AsUint64(aWindowId));
+@@ -1242,6 +1355,10 @@ void RenderThread::AddRenderTextureOp(
+ void RenderThread::HandleRenderTextureOps() {
+   MOZ_RELEASE_ASSERT(IsInRenderThread());
+ 
++  if (sIsBackgrounded) {
++    return;
++  }
++
+   std::list<std::pair<RenderTextureOp, RefPtr<RenderTextureHost>>>
+       renderTextureOps;
+   {
+@@ -1296,6 +1413,9 @@ bool RenderThread::SyncObjectNeeded() {
+ }
+ 
+ void RenderThread::DeferredRenderTextureHostDestroy() {
++  if (sIsBackgrounded) {
++    return;
++  }
+   MutexAutoLock lock(mRenderTextureMapLock);
+   mRenderTexturesDeferred.clear();
+ }
+@@ -1384,6 +1504,9 @@ void RenderThread::PostResumeShaderWarmupRunnable() {
+ }
+ 
+ void RenderThread::ResumeShaderWarmup() {
++  if (sIsBackgrounded) {
++    return;
++  }
+   if (mShaders) {
+     bool needAnotherWarmupStep = mShaders->ResumeWarmup();
+     if (needAnotherWarmupStep) {

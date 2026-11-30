@@ -1,0 +1,14 @@
+diff --git a/gfx/gl/GLContextEAGL.h b/gfx/gl/GLContextEAGL.h
+index b8b40b2..68ebd8c 100644
+--- a/gfx/gl/GLContextEAGL.h
++++ b/gfx/gl/GLContextEAGL.h
+@@ -65,6 +65,9 @@ class GLContextEAGL : public GLContext {
+   GLuint mBackbufferFB = 0;
+ };
+ 
++void SetIOSBackgroundGLBlocked(bool aBlocked);
++bool IsIOSBackgroundGLBlocked();
++
+ }  // namespace gl
+ }  // namespace mozilla
+ 

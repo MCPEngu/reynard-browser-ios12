@@ -1,9 +1,9 @@
 diff --git a/gfx/thebes/gfxUIKitVsyncSource.mm b/gfx/thebes/gfxUIKitVsyncSource.mm
 new file mode 100644
-index 000000000000..44917704b733
+index 0000000..119db8f
 --- /dev/null
 +++ b/gfx/thebes/gfxUIKitVsyncSource.mm
-@@ -0,0 +1,320 @@
+@@ -0,0 +1,349 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -15,6 +15,7 @@ index 000000000000..44917704b733
 +
 +#include "VsyncSource.h"
 +#include "gfxPlatform.h"
++#include "mozilla/Atomics.h"
 +#include "mozilla/DataMutex.h"
 +#include "mozilla/Monitor.h"
 +#include "mozilla/TimeStamp.h"
@@ -52,6 +53,8 @@ index 000000000000..44917704b733
 +static constexpr NSInteger kMinFPS = 60;
 +static constexpr double kMinObservedFPS = 10.0;
 +static constexpr double kFPSMargin = 0.5;
++static mozilla::Atomic<bool, mozilla::ReleaseAcquire> sVsyncBackgrounded(false);
++static UIKitVsyncSource* sActiveVsyncSource = nullptr;
 +
 +static NSInteger MaxFPS(UIScreen* aScreen) {
 +  return std::max(static_cast<NSInteger>([aScreen maximumFramesPerSecond]),
@@ -102,6 +105,9 @@ index 000000000000..44917704b733
 +
 +    mDisplayLink = [displayLink retain];
 +    ConfigureFrameRate();
++    if (sVsyncBackgrounded) {
++      mDisplayLink.paused = YES;
++    }
 +
 +    {
 +      MonitorAutoLock lock(mThreadMonitor);
@@ -165,6 +171,9 @@ index 000000000000..44917704b733
 +
 +  void Shutdown() override {
 +    MOZ_ASSERT(NS_IsMainThread());
++    if (sActiveVsyncSource == this) {
++      sActiveVsyncSource = nullptr;
++    }
 +    DisableVsync();
 +    [mTarget release];
 +    mTarget = nil;
@@ -177,12 +186,25 @@ index 000000000000..44917704b733
 +
 +    mTarget = [[UIKitVsyncTarget alloc] initWithVsyncSource:this];
 +    SetVsyncRateForScreen([UIScreen mainScreen]);
++    if (mTarget != nil) {
++      sActiveVsyncSource = this;
++    }
 +    return mTarget != nil;
 +
 +    NS_OBJC_END_TRY_BLOCK_RETURN(false);
 +  }
 +
++  void SetBackgrounded(bool aBackgrounded) {
++    MOZ_ASSERT(NS_IsMainThread());
++    if (mDisplayLink) {
++      mDisplayLink.paused = aBackgrounded ? YES : NO;
++    }
++  }
++
 +  void OnDisplayLinkFired(CADisplayLink* aDisplayLink) {
++    if (sVsyncBackgrounded) {
++      return;
++    }
 +    TimeStamp vsyncTime = TimeStampFromCASeconds([aDisplayLink timestamp]);
 +    TimeStamp outputTime =
 +        TimeStampFromCASeconds([aDisplayLink targetTimestamp]);
@@ -297,6 +319,13 @@ index 000000000000..44917704b733
 +  }
 +
 +  return vsyncSource.forget();
++}
++
++void SetUIKitVsyncBackgrounded(bool aBackgrounded) {
++  sVsyncBackgrounded = aBackgrounded;
++  if (NS_IsMainThread() && sActiveVsyncSource) {
++    sActiveVsyncSource->SetBackgrounded(aBackgrounded);
++  }
 +}
 +
 +}  // namespace mozilla::gfx

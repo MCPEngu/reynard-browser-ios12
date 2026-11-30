@@ -1,5 +1,5 @@
 diff --git a/gfx/layers/ipc/CompositorManagerParent.cpp b/gfx/layers/ipc/CompositorManagerParent.cpp
-index 243c68b3a7ab..be55e58268fc 100644
+index 243c68b..f917e26 100644
 --- a/gfx/layers/ipc/CompositorManagerParent.cpp
 +++ b/gfx/layers/ipc/CompositorManagerParent.cpp
 @@ -16,6 +16,7 @@
@@ -10,7 +10,7 @@ index 243c68b3a7ab..be55e58268fc 100644
  
  namespace mozilla {
  namespace layers {
-@@ -352,13 +353,42 @@ mozilla::ipc::IPCResult CompositorManagerParent::RecvReportSharedSurfacesMemory(
+@@ -352,13 +353,83 @@ mozilla::ipc::IPCResult CompositorManagerParent::RecvReportSharedSurfacesMemory(
    return IPC_OK();
  }
  
@@ -45,12 +45,53 @@ index 243c68b3a7ab..be55e58268fc 100644
 +void CompositorManagerParent::NotifyMemoryPressureOnCompositorThread() {
 +  MOZ_ASSERT(CompositorThreadHolder::IsInCompositorThread());
 +
++#ifdef XP_IOS
++  if (wr::RenderThread::IsBackgrounded()) {
++    return;
++  }
++#endif
++
    nsTArray<PCompositorBridgeParent*> compositorBridges;
    ManagedPCompositorBridgeParent(compositorBridges);
    for (auto bridge : compositorBridges) {
      static_cast<CompositorBridgeParentBase*>(bridge)->NotifyMemoryPressure();
    }
 -  return IPC_OK();
++}
++
++/* static */
++void CompositorManagerParent::ScheduleResumeComposite() {
++  RefPtr<CompositorThreadHolder> compositorThread =
++      CompositorThreadHolder::GetSingleton();
++  if (!compositorThread) {
++    return;
++  }
++
++  compositorThread->Dispatch(NS_NewRunnableFunction(
++      "layers::CompositorManagerParent::ScheduleResumeComposite", []() {
++        nsTArray<RefPtr<CompositorManagerParent>> managers;
++        {
++          StaticMonitorAutoLock lock(sMonitor);
++          managers.SetCapacity(sManagers.size());
++          for (auto& entry : sManagers) {
++            managers.AppendElement(entry.second);
++          }
++        }
++        for (const auto& manager : managers) {
++          manager->ScheduleResumeCompositeOnCompositorThread();
++        }
++      }));
++}
++
++void CompositorManagerParent::ScheduleResumeCompositeOnCompositorThread() {
++  MOZ_ASSERT(CompositorThreadHolder::IsInCompositorThread());
++
++  nsTArray<PCompositorBridgeParent*> compositorBridges;
++  ManagedPCompositorBridgeParent(compositorBridges);
++  for (auto bridge : compositorBridges) {
++    static_cast<CompositorBridgeParentBase*>(bridge)
++        ->ScheduleResumeComposite();
++  }
  }
  
  mozilla::ipc::IPCResult CompositorManagerParent::RecvReportMemory(

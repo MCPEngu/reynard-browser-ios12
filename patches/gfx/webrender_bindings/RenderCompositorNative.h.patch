@@ -1,0 +1,28 @@
+diff --git a/gfx/webrender_bindings/RenderCompositorNative.h b/gfx/webrender_bindings/RenderCompositorNative.h
+index 75e979c..558e163 100644
+--- a/gfx/webrender_bindings/RenderCompositorNative.h
++++ b/gfx/webrender_bindings/RenderCompositorNative.h
+@@ -38,6 +38,7 @@ class RenderCompositorNative : public RenderCompositor {
+   RenderedFrameId EndFrame(const nsTArray<DeviceIntRect>& aDirtyRects) final;
+   void Pause() override;
+   bool Resume() override;
++  bool IsPaused() override { return mIsPaused; }
+ 
+   layers::WebRenderCompositor CompositorType() const override;
+ 
+@@ -104,6 +105,7 @@ class RenderCompositorNative : public RenderCompositor {
+   layers::ScreenshotGrabber mProfilerScreenshotGrabber;
+   RefPtr<layers::NativeLayer> mNativeLayerForEntireWindow;
+   RefPtr<layers::SurfacePoolHandle> mSurfacePoolHandle;
++  bool mIsPaused = false;
+ 
+   struct TileKeyHashFn {
+     std::size_t operator()(const TileKey& aId) const {
+@@ -164,6 +166,7 @@ class RenderCompositorNativeOGL : public RenderCompositorNative {
+                             RefPtr<gl::GLContext>&& aGL);
+   virtual ~RenderCompositorNativeOGL();
+ 
++  void Pause() override;
+   bool WaitForGPU() override;
+ 
+   gl::GLContext* gl() const override { return mGL; }

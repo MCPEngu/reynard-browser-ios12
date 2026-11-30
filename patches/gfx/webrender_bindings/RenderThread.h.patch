@@ -1,0 +1,41 @@
+diff --git a/gfx/webrender_bindings/RenderThread.h b/gfx/webrender_bindings/RenderThread.h
+index 192ce43..001b7ee 100644
+--- a/gfx/webrender_bindings/RenderThread.h
++++ b/gfx/webrender_bindings/RenderThread.h
+@@ -8,6 +8,7 @@
+ #include <list>
+ #include <queue>
+ #include <unordered_map>
++#include <vector>
+ 
+ #include "GLTypes.h"          // for GLenum
+ #include "base/basictypes.h"  // for DISALLOW_EVIL_CONSTRUCTORS
+@@ -223,6 +224,10 @@ class RenderThread final {
+ 
+   void Pause(wr::WindowId aWindowId);
+   bool Resume(wr::WindowId aWindowId);
++
++  static bool IsBackgrounded();
++  static void EnterBackgroundSync();
++  static void LeaveBackground();
+   void NotifyIdle();
+ 
+   /// Can be called from any thread.
+@@ -472,6 +477,9 @@ class RenderThread final {
+   void InitDeviceTask();
+   void PostResumeShaderWarmupRunnable();
+   void ResumeShaderWarmup();
++  void EnterBackgroundOnRenderThread();
++  void LeaveBackgroundOnRenderThread();
++
+   void HandleFrameOneDoc(wr::WindowId aWindowId, const wr::FrameReadyParams&,
+                          Maybe<FramePublishId> aPublishId);
+   void RunEvent(wr::WindowId aWindowId, UniquePtr<RendererEvent> aEvent,
+@@ -529,6 +537,7 @@ class RenderThread final {
+   RefPtr<layers::SurfacePool> mSurfacePool;
+ 
+   std::map<wr::WindowId, UniquePtr<RendererOGL>> mRenderers;
++  std::vector<UniquePtr<RendererOGL>> mDeferredRemovedRenderers;
+ 
+   DataMutex<Maybe<hal::BatteryInformation>> mBatteryInfo;
+ 

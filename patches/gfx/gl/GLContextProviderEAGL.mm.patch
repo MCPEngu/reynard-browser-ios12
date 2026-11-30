@@ -1,8 +1,42 @@
 diff --git a/gfx/gl/GLContextProviderEAGL.mm b/gfx/gl/GLContextProviderEAGL.mm
-index 8a6f148dba39..848cca7cfa13 100644
+index 8a6f148..a909440 100644
 --- a/gfx/gl/GLContextProviderEAGL.mm
 +++ b/gfx/gl/GLContextProviderEAGL.mm
-@@ -59,17 +59,18 @@
+@@ -6,6 +6,7 @@
+ #include "GLContextProvider.h"
+ #include "GLLibraryLoader.h"
+ #include "gfxFailure.h"
++#include "mozilla/Atomics.h"
+ #include "mozilla/Preferences.h"
+ #include "mozilla/ProfilerLabels.h"
+ #include "mozilla/layers/CompositorOptions.h"
+@@ -21,6 +22,15 @@ namespace gl {
+ 
+ using namespace mozilla::widget;
+ 
++static mozilla::Atomic<bool, mozilla::ReleaseAcquire> sIOSBackgroundGLBlocked(
++    false);
++
++void SetIOSBackgroundGLBlocked(bool aBlocked) {
++  sIOSBackgroundGLBlocked = aBlocked;
++}
++
++bool IsIOSBackgroundGLBlocked() { return sIOSBackgroundGLBlocked; }
++
+ GLContextEAGL::GLContextEAGL(const GLContextDesc& desc, EAGLContext* context,
+                              GLContext* sharedContext)
+     : GLContext(desc, sharedContext), mContext(context) {}
+@@ -45,6 +55,9 @@ GLContextEAGL::~GLContextEAGL() {
+ }
+ 
+ bool GLContextEAGL::MakeCurrentImpl() const {
++  if (IsIOSBackgroundGLBlocked()) {
++    return false;
++  }
+   if (mContext) {
+     GLContext::ResetTLSCurrentContext();
+ 
+@@ -59,23 +72,27 @@ bool GLContextEAGL::IsCurrentImpl() const {
    return [EAGLContext currentContext] == mContext;
  }
  
@@ -29,3 +63,12 @@ index 8a6f148dba39..848cca7cfa13 100644
  }
  
  bool GLContextEAGL::IsDoubleBuffered() const { return true; }
+ 
+ bool GLContextEAGL::SwapBuffers() {
+   AUTO_PROFILER_LABEL("GLContextEAGL::SwapBuffers", GRAPHICS);
++  if (IsIOSBackgroundGLBlocked()) {
++    return false;
++  }
+ 
+   [mContext presentRenderbuffer:LOCAL_GL_RENDERBUFFER];
+   return true;
