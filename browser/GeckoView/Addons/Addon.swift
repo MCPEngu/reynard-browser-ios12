@@ -18,7 +18,7 @@ public final class Addon: NSObject {
     init(dictionary: [String: Any?]) {
         id = dictionary["webExtensionId"] as? String ?? ""
         locationURI = dictionary["locationURI"] as? String ?? ""
-        isBuiltIn = dictionary["isBuiltIn"] as? Bool ?? false
+        isBuiltIn = PayloadValue.bool(dictionary["isBuiltIn"] ?? nil) ?? false
         flags = PayloadValue.int(dictionary["webExtensionFlags"] ?? nil) ?? 0
         
         metaData = AddonMetaData(

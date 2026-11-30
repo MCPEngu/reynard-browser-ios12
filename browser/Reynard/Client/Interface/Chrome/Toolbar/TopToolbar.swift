@@ -329,6 +329,14 @@ final class TopToolbar: UIView {
     }
     
     func syncSidebarButton(splitViewController: UISplitViewController?) {
+        guard reynardIsAtLeastIOS(14) else {
+            sidebarButton.setImage(
+                UIImage.reynardSymbol(named: "reynard.sidebar.left", pointSize: 20, weight: .regular),
+                for: .normal
+            )
+            sidebarButton.accessibilityLabel = NSLocalizedString("Show Sidebar", comment: "")
+            return
+        }
         sidebarButton.setImage(
             splitViewController?.displayModeButtonItem.image
                 ?? UIImage.reynardSymbol(named: "reynard.sidebar.left", pointSize: 20, weight: .regular),

@@ -118,7 +118,7 @@ extension AddonRuntime {
             return nil
         case .uninstalled:
             if let removedAddon = removeAddon(from: message) {
-                delegate?.addonController(self, didUpdate: removedAddon)
+                notifyAddonDidUpdate(removedAddon)
             }
             return nil
         case .disabling, .disabled:
@@ -127,20 +127,20 @@ extension AddonRuntime {
                 clearActionDelegateAttachment(for: addon.id)
                 addon.browserAction = nil
                 addon.pageAction = nil
-                delegate?.addonController(self, didUpdate: addon)
+                notifyAddonDidUpdate(addon)
             }
             return nil
         case .ready, .enabled, .installed:
             if let extensionDictionary = message?["extension"] as? [String: Any?] {
                 let addon = upsertAddon(from: extensionDictionary)
                 notifyActionDelegateAttached(for: addon, force: true)
-                delegate?.addonController(self, didUpdate: addon)
+                notifyAddonDidUpdate(addon)
             }
             return nil
         case .optionalPermissionsChanged, .enabling, .uninstalling, .installing:
             if let extensionDictionary = message?["extension"] as? [String: Any?] {
                 let addon = upsertAddon(from: extensionDictionary)
-                delegate?.addonController(self, didUpdate: addon)
+                notifyAddonDidUpdate(addon)
             }
             return nil
         }

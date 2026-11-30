@@ -17,6 +17,11 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     private let childSidebarButtonTag = 9101
     private(set) var shownSection: LibrarySection?
     private var diffableDataSourceStorage: AnyObject?
+    weak var sidebarController: SidebarViewController?
+
+    private var resolvedSidebarController: SidebarViewController? {
+        return sidebarController ?? (splitViewController as? SidebarViewController)
+    }
 
     @available(iOS 14.0, *)
     private var dataSource: UICollectionViewDiffableDataSource<String, LibrarySection>? {
@@ -68,6 +73,7 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        navigationController?.delegate = self
         configureAppearance()
         configureCollectionView()
         configureDataSource()
@@ -166,7 +172,9 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
             for: section,
             startsEditingBookmarks: startsEditingBookmarks
         )
+        navigationController?.delegate = self
         navigationController?.setViewControllers([self, viewController], animated: animated)
+        refreshSidebarButton(for: viewController)
         if let indexPath {
             collectionView.deselectItem(at: indexPath, animated: animated)
         }
@@ -203,11 +211,14 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     }
     
     private func refreshSidebarButton(for viewController: UIViewController) {
-        let showChromeSidebarButton = (splitViewController as? SidebarViewController)?.showChromeSidebarButton == true
+        let showChromeSidebarButton = resolvedSidebarController?.showChromeSidebarButton == true
         if viewController === self {
             if showChromeSidebarButton {
                 navigationItem.leftBarButtonItem = nil
                 navigationItem.leftBarButtonItems = nil
+            } else if !reynardIsAtLeastIOS(14) {
+                navigationItem.leftBarButtonItems = nil
+                navigationItem.leftBarButtonItem = makeLegacySidebarBarButtonItem()
             } else {
                 configureSidebarButton(sidebarButton)
                 navigationItem.leftBarButtonItem = nil
@@ -222,13 +233,36 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
             return
         }
         
-        let button = makeSidebarButton(action: #selector(collapseFromChild(_:)))
-        configureSidebarButton(button)
-        let item = UIBarButtonItem(customView: button)
-        item.tag = childSidebarButtonTag
+        let item: UIBarButtonItem
+        if !reynardIsAtLeastIOS(14) {
+            item = makeLegacySidebarBarButtonItem()
+        } else {
+            let button = makeSidebarButton(action: #selector(collapseFromChild(_:)))
+            configureSidebarButton(button)
+            item = UIBarButtonItem(customView: button)
+            item.tag = childSidebarButtonTag
+        }
         viewController.navigationItem.rightBarButtonItems = rightBarButtonItemsExcludingSidebarButton(
             from: viewController.navigationItem
         ) + [item]
+    }
+    
+    private func makeLegacySidebarBarButtonItem() -> UIBarButtonItem {
+        let image = UIImage.reynardSymbol(
+            named: "reynard.sidebar.left",
+            pointSize: 20,
+            weight: .regular
+        )
+        let item = UIBarButtonItem(
+            image: image,
+            style: .plain,
+            target: self,
+            action: #selector(collapseFromRoot)
+        )
+        item.tintColor = .label
+        item.accessibilityLabel = NSLocalizedString("Hide Sidebar", comment: "")
+        item.tag = childSidebarButtonTag
+        return item
     }
     
     private func makeSidebarButton(action: Selector) -> UIButton {
@@ -285,11 +319,11 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     // MARK: - Actions
     
     @objc private func collapseFromRoot() {
-        (splitViewController as? SidebarViewController)?.setVisible(false)
+        resolvedSidebarController?.setVisible(false)
     }
     
     @objc private func collapseFromChild(_ sender: UIButton) {
-        (splitViewController as? SidebarViewController)?.collapse(from: sender)
+        resolvedSidebarController?.collapse(from: sender)
     }
     
     // MARK: - View Setup
@@ -299,8 +333,9 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     }
     
     private func configureCollectionView() {
-        collectionView.contentInset.top = UX.topContentInset
-        collectionView.verticalScrollIndicatorInsets.top = UX.topContentInset
+        let topInset: CGFloat = reynardIsAtLeastIOS(13) ? UX.topContentInset : 8
+        collectionView.contentInset.top = topInset
+        collectionView.verticalScrollIndicatorInsets.top = topInset
         collectionView.register(SidebarActionCell.self, forCellWithReuseIdentifier: cellReuseIdentifier)
         view.addSubview(collectionView)
         NSLayoutConstraint.activate([

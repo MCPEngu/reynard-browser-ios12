@@ -49,7 +49,13 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
     
     private lazy var menuNavigationController: UINavigationController = {
         let navigationController = UINavigationController(rootViewController: menuController)
+        menuController.sidebarController = self
+        navigationController.delegate = menuController
         navigationController.navigationBar.tintColor = .label
+        if !reynardIsAtLeastIOS(13) {
+            navigationController.navigationBar.isTranslucent = false
+            navigationController.navigationBar.barTintColor = UIColor(white: 0.97, alpha: 1.0)
+        }
         return navigationController
     }()
     
@@ -256,8 +262,9 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
             minimumPrimaryColumnWidth = UX.minimumPrimaryWidth
             maximumPrimaryColumnWidth = UX.maximumPrimaryWidth
             preferredDisplayMode = .primaryHidden
-            viewControllers = [primaryNavigationController, browserNavigationController]
+            viewControllers = [menuNavigationController, browserNavigationController]
             menuNavigationController.loadViewIfNeeded()
+            menuController.refreshSidebarButton()
         }
     }
     

@@ -31,7 +31,8 @@ enum AlertPresenter {
         buttons: [Button] = [Button(title: NSLocalizedString("OK", comment: ""))]
     ) {
         DispatchQueue.main.async {
-            guard let presenter = UIApplication.shared.topViewController(in: window) else {
+            guard let presenter = UIApplication.shared.topViewController(in: window)
+                ?? UIApplication.shared.topViewController() else {
                 return
             }
             

@@ -42,6 +42,7 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
     private let privateBrowsingSwitch = UISwitch()
     private var addon: Addon?
     private var isUpdatingAddon = false
+    private var addonUpdateObserver: NSObjectProtocol?
     
     private var displayedSections: [Section] {
         var sections: [Section] = []
@@ -144,13 +145,38 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
         fatalError("init(coder:) has not been implemented")
     }
     
+    deinit {
+        if let addonUpdateObserver {
+            NotificationCenter.default.removeObserver(addonUpdateObserver)
+        }
+    }
+    
     override func viewDidLoad() {
         super.viewDidLoad()
         configureSwitches()
+        if let cachedAddon = AddonRuntime.shared.cachedAddon(byID: addonID) {
+            display(addon: cachedAddon)
+        }
+        addonUpdateObserver = NotificationCenter.default.addObserver(
+            forName: .geckoViewAddonDidUpdate,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let self,
+                  !self.isUpdatingAddon,
+                  let updatedAddon = notification.userInfo?["addon"] as? Addon,
+                  updatedAddon.id == self.addonID else {
+                return
+            }
+            self.display(addon: updatedAddon)
+        }
     }
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        if addon == nil, let cachedAddon = AddonRuntime.shared.cachedAddon(byID: addonID) {
+            display(addon: cachedAddon)
+        }
         Task { [weak self] in
             await self?.refreshAddon()
         }
@@ -260,7 +286,7 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
             return
         }
         let desiredState = sender.isOn
-        let window = view.window
+        NSLog("[REYNARD_DEBUG] AddonDetails privateBrowsingSwitchChanged(%@) desiredState=%d", addonID, desiredState ? 1 : 0)
         
         Task { [weak self] in
             guard let self, let addon = self.addon else {
@@ -280,12 +306,19 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
                 await MainActor.run {
                     self.isUpdatingAddon = false
                     self.display(addon: updatedAddon)
+                    NSLog(
+                        "[REYNARD_DEBUG] AddonDetails privateBrowsingSwitchChanged(%@) done enabled=%d allowedPB=%d",
+                        self.addonID,
+                        updatedAddon.metaData.enabled ? 1 : 0,
+                        updatedAddon.metaData.allowedInPrivateBrowsing ? 1 : 0
+                    )
                 }
             } catch {
                 await MainActor.run {
                     self.isUpdatingAddon = false
                     self.display(addon: addon)
-                    AlertPresenter.show(title: NSLocalizedString("Couldn’t Update Private Browsing Access", comment: ""), message: "\(error)", in: window)
+                    NSLog("[REYNARD_DEBUG] AddonDetails privateBrowsingSwitchChanged(%@) failed: %@", self.addonID, "\(error)")
+                    AlertPresenter.show(title: NSLocalizedString("Couldn’t Update Private Browsing Access", comment: ""), message: "\(error)", in: self.view.window)
                 }
             }
         }
@@ -296,7 +329,7 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
             return
         }
         let desiredState = sender.isOn
-        let window = view.window
+        NSLog("[REYNARD_DEBUG] AddonDetails enableSwitchChanged(%@) desiredState=%d", addonID, desiredState ? 1 : 0)
         
         Task { [weak self] in
             guard let self, let addon = self.addon else {
@@ -318,12 +351,20 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
                 await MainActor.run {
                     self.isUpdatingAddon = false
                     self.display(addon: updatedAddon)
+                    NSLog(
+                        "[REYNARD_DEBUG] AddonDetails enableSwitchChanged(%@) done enabled=%d canBeEnabled=%d disabledFlags=%@",
+                        self.addonID,
+                        updatedAddon.metaData.enabled ? 1 : 0,
+                        updatedAddon.metaData.canBeEnabled ? 1 : 0,
+                        updatedAddon.metaData.disabledFlags.joined(separator: ",")
+                    )
                 }
             } catch {
                 await MainActor.run {
                     self.isUpdatingAddon = false
                     self.display(addon: addon)
-                    AlertPresenter.show(title: desiredState ? NSLocalizedString("Couldn’t Enable Add-on", comment: "") : NSLocalizedString("Couldn’t Disable Add-on", comment: ""), message: "\(error)", in: window)
+                    NSLog("[REYNARD_DEBUG] AddonDetails enableSwitchChanged(%@) failed: %@", self.addonID, "\(error)")
+                    AlertPresenter.show(title: desiredState ? NSLocalizedString("Couldn’t Enable Add-on", comment: "") : NSLocalizedString("Couldn’t Disable Add-on", comment: ""), message: "\(error)", in: self.view.window)
                 }
             }
         }
@@ -347,13 +388,15 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
     // MARK: - Add-on Loading
     
     private func refreshAddon() async {
-        let window = view.window
-        
         do {
             let refreshedAddon = try await AddonRuntime.shared.addon(byID: addonID, forceRefresh: true)
             await MainActor.run {
                 guard let refreshedAddon else {
-                    self.navigationController?.popViewController(animated: true)
+                    if let cachedAddon = AddonRuntime.shared.cachedAddon(byID: self.addonID) {
+                        self.display(addon: cachedAddon)
+                    } else {
+                        self.navigationController?.popViewController(animated: true)
+                    }
                     return
                 }
                 
@@ -361,7 +404,14 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
             }
         } catch {
             await MainActor.run {
-                AlertPresenter.show(title: NSLocalizedString("Couldn’t Reload Add-on", comment: ""), message: "\(error)", in: window)
+                NSLog("[REYNARD_DEBUG] AddonDetails refreshAddon(%@) failed: %@", self.addonID, "\(error)")
+                if self.addon == nil, let cachedAddon = AddonRuntime.shared.cachedAddon(byID: self.addonID) {
+                    self.display(addon: cachedAddon)
+                    return
+                }
+                if self.addon == nil {
+                    AlertPresenter.show(title: NSLocalizedString("Couldn’t Reload Add-on", comment: ""), message: "\(error)", in: self.view.window)
+                }
             }
         }
     }
@@ -474,8 +524,6 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
     }
     
     private func uninstallAddon() {
-        let window = view.window
-        
         Task { [weak self] in
             guard let self, let addon = self.addon else {
                 return
@@ -495,7 +543,7 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
                 await MainActor.run {
                     self.isUpdatingAddon = false
                     self.display(addon: addon)
-                    AlertPresenter.show(title: NSLocalizedString("Couldn’t Remove Add-on", comment: ""), message: "\(error)", in: window)
+                    AlertPresenter.show(title: NSLocalizedString("Couldn’t Remove Add-on", comment: ""), message: "\(error)", in: self.view.window)
                 }
             }
         }

@@ -129,6 +129,14 @@ final class AddonInformationPreferencesViewController: SettingsTableViewControll
         fatalError("init(coder:) has not been implemented")
     }
     
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        if let cachedAddon = AddonRuntime.shared.cachedAddon(byID: addonID) {
+            self.addon = cachedAddon
+            self.title = cachedAddon.metaData.name ?? cachedAddon.id
+        }
+    }
+    
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         Task { [weak self] in
@@ -240,8 +248,6 @@ final class AddonInformationPreferencesViewController: SettingsTableViewControll
     // MARK: - Add-on Loading
     
     private func refreshAddon() async {
-        let window = view.window
-        
         do {
             let refreshedAddon = try await AddonRuntime.shared.addon(byID: addonID)
             await MainActor.run {
@@ -256,7 +262,7 @@ final class AddonInformationPreferencesViewController: SettingsTableViewControll
             }
         } catch {
             await MainActor.run {
-                AlertPresenter.show(title: NSLocalizedString("Couldn’t Reload Add-on", comment: ""), message: "\(error)", in: window)
+                AlertPresenter.show(title: NSLocalizedString("Couldn’t Reload Add-on", comment: ""), message: "\(error)", in: self.view.window)
             }
         }
     }

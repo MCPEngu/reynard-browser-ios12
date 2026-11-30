@@ -7,6 +7,10 @@
 
 import Foundation
 
+public extension Notification.Name {
+    static let geckoViewAddonDidUpdate = Notification.Name("GeckoView.AddonDidUpdate")
+}
+
 public final class AddonRuntime: NSObject, GeckoEventListenerInternal {
     public static let shared = AddonRuntime()
     

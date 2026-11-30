@@ -46,9 +46,9 @@ public struct AddonMetaData {
         version = dictionary["version"] as? String ?? ""
         iconURL = Self.resolveIconURL(from: dictionary["icons"] ?? nil)
         optionsPageURL = dictionary["optionsPageURL"] as? String
-        openOptionsPageInTab = dictionary["openOptionsPageInTab"] as? Bool ?? false
-        enabled = dictionary["enabled"] as? Bool ?? false
-        allowedInPrivateBrowsing = dictionary["privateBrowsingAllowed"] as? Bool ?? false
+        openOptionsPageInTab = PayloadValue.bool(dictionary["openOptionsPageInTab"] ?? nil) ?? false
+        enabled = PayloadValue.bool(dictionary["enabled"] ?? nil) ?? false
+        allowedInPrivateBrowsing = PayloadValue.bool(dictionary["privateBrowsingAllowed"] ?? nil) ?? false
         incognito = AddonIncognitoMode(rawValue: dictionary["incognito"] as? String ?? "") ?? .spanning
         baseURL = dictionary["baseURL"] as? String ?? ""
         creatorName = dictionary["creatorName"] as? String
@@ -58,18 +58,18 @@ public struct AddonMetaData {
         averageRating = PayloadValue.double(dictionary["averageRating"] ?? nil)
         reviewCount = PayloadValue.int(dictionary["reviewCount"] ?? nil)
         updateDate = dictionary["updateDate"] as? String
-        requiredPermissions = dictionary["requiredPermissions"] as? [String] ?? []
-        requiredOrigins = dictionary["requiredOrigins"] as? [String] ?? []
-        requiredDataCollectionPermissions = dictionary["requiredDataCollectionPermissions"] as? [String] ?? []
-        optionalPermissions = dictionary["optionalPermissions"] as? [String] ?? []
-        optionalOrigins = dictionary["optionalOrigins"] as? [String] ?? []
-        optionalDataCollectionPermissions = dictionary["optionalDataCollectionPermissions"] as? [String] ?? []
-        grantedOptionalPermissions = dictionary["grantedOptionalPermissions"] as? [String] ?? []
-        grantedOptionalOrigins = dictionary["grantedOptionalOrigins"] as? [String] ?? []
-        grantedOptionalDataCollectionPermissions = dictionary["grantedOptionalDataCollectionPermissions"] as? [String] ?? []
+        requiredPermissions = PayloadValue.strings(dictionary["requiredPermissions"] ?? nil)
+        requiredOrigins = PayloadValue.strings(dictionary["requiredOrigins"] ?? nil)
+        requiredDataCollectionPermissions = PayloadValue.strings(dictionary["requiredDataCollectionPermissions"] ?? nil)
+        optionalPermissions = PayloadValue.strings(dictionary["optionalPermissions"] ?? nil)
+        optionalOrigins = PayloadValue.strings(dictionary["optionalOrigins"] ?? nil)
+        optionalDataCollectionPermissions = PayloadValue.strings(dictionary["optionalDataCollectionPermissions"] ?? nil)
+        grantedOptionalPermissions = PayloadValue.strings(dictionary["grantedOptionalPermissions"] ?? nil)
+        grantedOptionalOrigins = PayloadValue.strings(dictionary["grantedOptionalOrigins"] ?? nil)
+        grantedOptionalDataCollectionPermissions = PayloadValue.strings(dictionary["grantedOptionalDataCollectionPermissions"] ?? nil)
         downloadURL = dictionary["downloadUrl"] as? String
         amoListingURL = dictionary["amoListingURL"] as? String
-        disabledFlags = dictionary["disabledFlags"] as? [String] ?? []
+        disabledFlags = PayloadValue.strings(dictionary["disabledFlags"] ?? nil)
     }
     
     public var isBlocklisted: Bool {

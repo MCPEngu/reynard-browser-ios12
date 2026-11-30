@@ -34,8 +34,12 @@ public extension AddonRuntime {
         let staleAddonIDs = addonsByID.keys.filter { !listedAddonIDs.contains($0) }
         let removedAddons = staleAddonIDs.compactMap { removeAddon(byID: $0) }
         entries.forEach { _ = upsertAddon(from: $0) }
-        removedAddons.forEach { delegate?.addonController(self, didUpdate: $0) }
+        removedAddons.forEach { notifyAddonDidUpdate($0) }
         return installedAddons
+    }
+    
+    func cachedAddon(byID id: String) -> Addon? {
+        return addonsByID[id]
     }
     
     func addon(byID id: String, forceRefresh: Bool = false) async throws -> Addon? {
@@ -43,16 +47,30 @@ public extension AddonRuntime {
             return cached
         }
         
-        let response = try await GeckoEventDispatcherWrapper.runtimeInstance.query(
-            type: "GeckoView:WebExtension:Get",
-            message: ["extensionId": id]
-        )
-        guard let payload = response as? [String: Any?],
-              let addonPayload = payload["extension"] as? [String: Any?] else {
-            return nil
+        do {
+            let response = try await GeckoEventDispatcherWrapper.runtimeInstance.query(
+                type: "GeckoView:WebExtension:Get",
+                message: ["extensionId": id]
+            )
+            if let payload = response as? [String: Any?],
+               let addonPayload = payload["extension"] as? [String: Any?] {
+                return upsertAddon(from: addonPayload)
+            }
+            NSLog("[REYNARD_DEBUG] AddonRuntime.addon(byID:%@) Get returned empty/invalid payload, falling back to list()", id)
+        } catch {
+            NSLog("[REYNARD_DEBUG] AddonRuntime.addon(byID:%@) Get failed (%@), falling back to list()", id, "\(error)")
         }
         
-        return upsertAddon(from: addonPayload)
+        do {
+            let listed = try await list()
+            return listed.first(where: { $0.id == id }) ?? addonsByID[id]
+        } catch {
+            NSLog("[REYNARD_DEBUG] AddonRuntime.addon(byID:%@) list() fallback failed: %@", id, "\(error)")
+            if let cached = addonsByID[id] {
+                return cached
+            }
+            throw error
+        }
     }
     
     func install(url: String, installMethod: AddonInstallMethod? = nil) async throws -> Addon {
@@ -70,7 +88,7 @@ public extension AddonRuntime {
             throw GeckoHandlerError("Invalid install response")
         }
         let addon = upsertAddon(from: addonPayload)
-        delegate?.addonController(self, didUpdate: addon)
+        notifyAddonDidUpdate(addon)
         return addon
     }
     
@@ -131,7 +149,7 @@ public extension AddonRuntime {
             message: ["webExtensionId": addon.id]
         )
         if let removedAddon = removeAddon(byID: addon.id) {
-            delegate?.addonController(self, didUpdate: removedAddon)
+            notifyAddonDidUpdate(removedAddon)
         }
     }
     
@@ -145,7 +163,7 @@ public extension AddonRuntime {
             return nil
         }
         let updatedAddon = upsertAddon(from: addonPayload)
-        delegate?.addonController(self, didUpdate: updatedAddon)
+        notifyAddonDidUpdate(updatedAddon)
         return updatedAddon
     }
     
@@ -161,13 +179,29 @@ public extension AddonRuntime {
 
 extension AddonRuntime {
     func mutateAddon(type: String, message: [String: Any?]) async throws -> Addon {
-        let response = try await GeckoEventDispatcherWrapper.runtimeInstance.query(type: type, message: message)
-        guard let payload = response as? [String: Any?],
-              let addonPayload = payload["extension"] as? [String: Any?] else {
-            throw GeckoHandlerError("Invalid extension response")
+        let targetID = (message["webExtensionId"] as? String) ?? (message["extensionId"] as? String) ?? "<unknown>"
+        NSLog("[REYNARD_DEBUG] AddonRuntime.mutateAddon start type=%@ id=%@", type, targetID)
+        do {
+            let response = try await GeckoEventDispatcherWrapper.runtimeInstance.query(type: type, message: message)
+            guard let payload = response as? [String: Any?],
+                  let addonPayload = payload["extension"] as? [String: Any?] else {
+                NSLog("[REYNARD_DEBUG] AddonRuntime.mutateAddon invalid response type=%@ id=%@", type, targetID)
+                throw GeckoHandlerError("Invalid extension response")
+            }
+            let updatedAddon = upsertAddon(from: addonPayload)
+            NSLog(
+                "[REYNARD_DEBUG] AddonRuntime.mutateAddon success type=%@ id=%@ enabled=%d canBeEnabled=%d disabledFlags=%@",
+                type,
+                updatedAddon.id,
+                updatedAddon.metaData.enabled ? 1 : 0,
+                updatedAddon.metaData.canBeEnabled ? 1 : 0,
+                updatedAddon.metaData.disabledFlags.joined(separator: ",")
+            )
+            notifyAddonDidUpdate(updatedAddon)
+            return updatedAddon
+        } catch {
+            NSLog("[REYNARD_DEBUG] AddonRuntime.mutateAddon error type=%@ id=%@ error=%@", type, targetID, "\(error)")
+            throw error
         }
-        let updatedAddon = upsertAddon(from: addonPayload)
-        delegate?.addonController(self, didUpdate: updatedAddon)
-        return updatedAddon
     }
 }

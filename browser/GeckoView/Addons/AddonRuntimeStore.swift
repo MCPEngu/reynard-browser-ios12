@@ -34,6 +34,18 @@ extension AddonRuntime {
     func clearActionDelegateAttachment(for addonID: String) {
         attachedActionDelegateAddonIDs.remove(addonID)
     }
+
+    func notifyAddonDidUpdate(_ addon: Addon) {
+        delegate?.addonController(self, didUpdate: addon)
+        NotificationCenter.default.post(
+            name: .geckoViewAddonDidUpdate,
+            object: self,
+            userInfo: [
+                "addonID": addon.id,
+                "addon": addon,
+            ]
+        )
+    }
     
     func upsertAddon(from dictionary: [String: Any?]) -> Addon {
         let id = dictionary["webExtensionId"] as? String ?? ""
