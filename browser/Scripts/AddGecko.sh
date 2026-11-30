@@ -59,9 +59,13 @@ pref("extensions.webextensions.remote", true);
 // WebRender OpenGLES / PowerVR Series6 tuning
 pref("gfx.webrender.pbo-uploads", false);
 pref("gfx.webrender.batched-texture-uploads", true);
-pref("gfx.webrender.program-binary-disk", true);
+pref("gfx.webrender.program-binary-disk", false);
 pref("gfx.webrender.precache-shaders", false);
-pref("gfx.webrender.compositor.surface-pool-size", 16);
+pref("gfx.webrender.compositor.surface-pool-size", 8);
+pref("gfx.webrender.picture-tile-width", 512);
+pref("gfx.webrender.picture-tile-height", 512);
+pref("gfx.webrender.max-shared-surface-size", 1024);
+pref("gfx.webrender.trim-paused-renderers.mode", 2);
 pref("gfx.webrender.low-quality-pinch-zoom", true);
 // Defer content resolution reflows/repaints until pinch ends (OnScaleEnd) so active
 // pinch-zoom stays compositor-only on dual-core Apple A7 instead of thrashing reflows
@@ -73,22 +77,28 @@ pref("webgl.allow-in-parent", true);
 pref("webgl.disable-angle", true);
 pref("gfx.canvas.accelerated.allow-in-parent", true);
 pref("gfx.canvas.accelerated", true);
-pref("gfx.canvas.accelerated.cache-size", 32);
-pref("gfx.canvas.accelerated.cache-items", 1024);
+pref("gfx.canvas.accelerated.cache-size", 16);
+pref("gfx.canvas.accelerated.cache-items", 512);
 pref("gfx.canvas.accelerated.reserve-empty-cache", 8);
 pref("dom.webgpu.enabled", false);
 pref("dom.webgpu.service-workers.enabled", false);
 
-// Small memory cache + tighter image, media, and SpiderMonkey GC caps for dual-core 1 GB devices
+// Small memory cache + tighter image, media, thread-pool, and SpiderMonkey GC caps for dual-core 1 GB devices
+pref("layout.css.stylo-threads", 2);
+pref("dom.workers.maxPerDomain", 8);
+pref("dom.ipc.processPrelaunch.enabled", false);
 pref("browser.sessionhistory.max_total_viewers", 1);
 pref("browser.cache.memory.enable", true);
-pref("browser.cache.memory.capacity", 16384);
+pref("browser.cache.memory.capacity", 12288);
 pref("browser.cache.memory.max_entry_size", 4096);
 pref("browser.cache.disk.smart_size.enabled", false);
 pref("browser.cache.disk.capacity", 32768);
 pref("browser.cache.disk.max_entry_size", 4096);
-pref("image.mem.max_decoded_image_kb", 24576);
-pref("image.mem.surfacecache.max_size_kb", 24576);
+pref("image.mem.max_decoded_image_kb", 16384);
+pref("image.mem.surfacecache.max_size_kb", 16384);
+pref("image.mem.surfacecache.min_expiration_ms", 15000);
+pref("image.mem.surfacecache.discard_factor", 2);
+pref("image.downscale-during-decode.enabled", true);
 pref("media.memory_cache_max_size", 16384);
 pref("media.cache_size", 16384);
 // Enable VP9 in MediaSource Extensions (defaults to false on mobile) and H.265 in WebCodecs
@@ -97,7 +107,7 @@ pref("dom.media.webcodecs.h265.enabled", true);
 // Enable bundled FFmpeg (libavcodec) software fallback for codecs/profiles unsupported by Apple A7 VideoToolbox/AudioToolbox
 pref("media.ffmpeg.enabled", true);
 pref("media.hardware-video-decoding.enabled", true);
-// Balanced SpiderMonkey GC thresholds (stop continuous GC thrashing on modern JS while staying safe under 384 MB helper Jetsam)
+// Balanced SpiderMonkey GC thresholds (stop continuous GC thrashing on modern JS while staying safe under 320 MB helper Jetsam)
 pref("javascript.options.mem.high_water_mark", 64);
 pref("javascript.options.mem.nursery.max_kb", 8192);
 pref("javascript.options.mem.gc_allocation_threshold_mb", 16);
@@ -107,7 +117,7 @@ pref("javascript.options.mem.gc_low_frequency_heap_growth", 150);
 pref("javascript.options.mem.gc_balanced_heap_growth", 150);
 pref("javascript.options.mem.gc_incremental_slice_ms", 5);
 pref("javascript.options.mem.gc_compacting", true);
-pref("javascript.options.mem.gc_max_helper_threads", 2);
+pref("javascript.options.mem.gc_max_helper_threads", 1);
 pref("javascript.options.mem.gc_parallel_marking", false);
 
 // Faster initial paint, WebRender PowerVR G6430 partial present, network & background throttling
@@ -122,6 +132,9 @@ pref("gfx.webrender.quality.force-subpixel-aa-where-possible", false);
 pref("dom.min_background_timeout_value", 5000);
 pref("dom.timeout.throttling_delay", 5000);
 pref("dom.ipc.processPriorityManager.backgroundUsesEcoQoS", true);
+pref("network.http.http3.enable", false);
+pref("network.predictor.enabled", false);
+pref("network.prefetch-next", false);
 pref("network.http.max-persistent-connections-per-server", 6);
 pref("network.buffer.cache.size", 32768);
 pref("network.buffer.cache.count", 24);
