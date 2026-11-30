@@ -232,6 +232,7 @@ final class AddonCoordinator: NSObject, AddonEmbedderDelegate {
     
     func addonController(_ controller: AddonRuntime, didUpdate action: AddonAction, for addon: Addon, session: GeckoSession?) {
         guard let session else {
+            delegate?.refreshAddonChrome(self)
             return
         }
         

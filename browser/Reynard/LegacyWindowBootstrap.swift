@@ -37,7 +37,7 @@ enum LegacyWindowBootstrap {
             center.addObserver(
                 forName: UIApplication.didBecomeActiveNotification,
                 object: nil,
-                queue: .main
+                queue: nil
             ) { _ in
                 if browserWindow == nil {
                     installWindow()
@@ -51,7 +51,7 @@ enum LegacyWindowBootstrap {
             center.addObserver(
                 forName: UIApplication.willResignActiveNotification,
                 object: nil,
-                queue: .main
+                queue: nil
             ) { _ in
                 browserWindow?.sceneWillResignActive()
             }
@@ -60,7 +60,7 @@ enum LegacyWindowBootstrap {
             center.addObserver(
                 forName: UIApplication.willEnterForegroundNotification,
                 object: nil,
-                queue: .main
+                queue: nil
             ) { _ in
                 browserWindow?.setForeground(true)
             }
@@ -69,7 +69,7 @@ enum LegacyWindowBootstrap {
             center.addObserver(
                 forName: UIApplication.didEnterBackgroundNotification,
                 object: nil,
-                queue: .main
+                queue: nil
             ) { _ in
                 browserWindow?.setForeground(false)
             }

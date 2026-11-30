@@ -256,6 +256,9 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
     // MARK: - Actions
     
     @objc private func privateBrowsingSwitchChanged(_ sender: UISwitch) {
+        guard !isUpdatingAddon else {
+            return
+        }
         let desiredState = sender.isOn
         let window = view.window
         
@@ -268,8 +271,7 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
             }
             
             await MainActor.run {
-                self.isUpdatingAddon = true
-                self.tableView.reloadData()
+                self.setUpdatingAddon(true)
             }
             
             do {
@@ -290,6 +292,9 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
     }
     
     @objc private func enableSwitchChanged(_ sender: UISwitch) {
+        guard !isUpdatingAddon else {
+            return
+        }
         let desiredState = sender.isOn
         let window = view.window
         
@@ -302,8 +307,7 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
             }
             
             await MainActor.run {
-                self.isUpdatingAddon = true
-                self.tableView.reloadData()
+                self.setUpdatingAddon(true)
             }
             
             do {
@@ -333,6 +337,12 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
         privateBrowsingSwitch.isEnabled = false
         privateBrowsingSwitch.addTarget(self, action: #selector(privateBrowsingSwitchChanged(_:)), for: .valueChanged)
     }
+
+    private func setUpdatingAddon(_ updating: Bool) {
+        isUpdatingAddon = updating
+        enableSwitch.isEnabled = !updating && (addon?.metaData.canBeEnabled ?? false)
+        privateBrowsingSwitch.isEnabled = !updating && (addon?.metaData.incognito != .notAllowed)
+    }
     
     // MARK: - Add-on Loading
     
@@ -340,7 +350,7 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
         let window = view.window
         
         do {
-            let refreshedAddon = try await AddonRuntime.shared.addon(byID: addonID)
+            let refreshedAddon = try await AddonRuntime.shared.addon(byID: addonID, forceRefresh: true)
             await MainActor.run {
                 guard let refreshedAddon else {
                     self.navigationController?.popViewController(animated: true)
@@ -358,9 +368,9 @@ final class AddonDetailsPreferencesViewController: SettingsTableViewController {
     
     private func display(addon: Addon) {
         self.addon = addon
-        enableSwitch.isOn = addon.metaData.enabled
+        enableSwitch.setOn(addon.metaData.enabled, animated: false)
         enableSwitch.isEnabled = addon.metaData.canBeEnabled && !isUpdatingAddon
-        privateBrowsingSwitch.isOn = addon.metaData.allowedInPrivateBrowsing
+        privateBrowsingSwitch.setOn(addon.metaData.allowedInPrivateBrowsing, animated: false)
         privateBrowsingSwitch.isEnabled = addon.metaData.incognito != .notAllowed && !isUpdatingAddon
         tableView.reloadData()
     }

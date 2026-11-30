@@ -703,8 +703,13 @@ final class BrowserChrome: UIView, UIGestureRecognizerDelegate {
             return
         }
         toolbarContentAlphas = (topAlpha, bottomAlpha)
+        guard animatesContent else {
+            topToolbar.setContentAlpha(topAlpha)
+            bottomToolbar.setContentAlpha(bottomAlpha)
+            return
+        }
         UIView.animate(
-            withDuration: animatesContent ? UX.toolbarContentFadeDuration : 0,
+            withDuration: UX.toolbarContentFadeDuration,
             delay: 0,
             options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseInOut]
         ) {

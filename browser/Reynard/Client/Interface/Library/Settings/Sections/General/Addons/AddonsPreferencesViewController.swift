@@ -111,6 +111,11 @@ final class AddonsPreferencesViewController: SettingsTableViewController {
         AddonUpdateCoordinator.shared.setSettingsVisible(true)
         clearUpdateStatus()
         loadCachedAddons()
+        if !isLoadingAddons {
+            Task { [weak self] in
+                await self?.loadRuntimeAddons()
+            }
+        }
     }
     
     override func viewDidDisappear(_ animated: Bool) {

@@ -208,7 +208,7 @@ final class BottomToolbar: UIView {
         
         button(for: .addBookmark).isEnabled = canUsePageTools
         button(for: .addBookmark).setImage(
-            isBookmarked ? UIImage(named: "reynard.bookmark.fill") : UIImage(named: "reynard.bookmark"),
+            UIImage.reynardSymbol(named: isBookmarked ? "reynard.bookmark.fill" : "reynard.bookmark", pointSize: 20, weight: .regular),
             for: .normal
         )
     }
@@ -221,7 +221,7 @@ final class BottomToolbar: UIView {
     
     func setMenuButtonIndicatesUpdate(_ hasUpdate: Bool) {
         button(for: .library).setImage(
-            hasUpdate ? UIImage(named: "reynard.ellipsis.circle.badge") : UIImage(named: "reynard.ellipsis.circle"),
+            UIImage.reynardSymbol(named: hasUpdate ? "reynard.ellipsis.circle.badge" : "reynard.ellipsis.circle", pointSize: 20, weight: .regular),
             for: .normal
         )
     }

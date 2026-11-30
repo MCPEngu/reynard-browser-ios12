@@ -268,14 +268,32 @@ static UITextField *ReynardCompatSearchTextField(UISearchBar *self, SEL _cmd) {
 
 @end
 
+static UIImage *ReynardRenderTintedImage(UIImage *image, UIColor *color, UIImageRenderingMode mode) {
+    if (!color || image.size.width <= 0 || image.size.height <= 0) {
+        return [image imageWithRenderingMode:mode];
+    }
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
+    format.scale = image.scale;
+    format.opaque = NO;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:image.size format:format];
+    UIImage *tinted = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        (void)context;
+        CGRect rect = CGRectMake(0, 0, image.size.width, image.size.height);
+        [image drawInRect:rect];
+        [color setFill];
+        UIRectFillUsingBlendMode(rect, kCGBlendModeSourceIn);
+    }];
+    return [tinted imageWithRenderingMode:mode];
+}
+
 static UIImage *ReynardCompatImageWithTintColor(UIImage *self, SEL _cmd, UIColor *color) {
-    (void)color;
-    return [self imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    (void)_cmd;
+    return ReynardRenderTintedImage(self, color, UIImageRenderingModeAlwaysOriginal);
 }
 
 static UIImage *ReynardCompatImageWithTintColorMode(UIImage *self, SEL _cmd, UIColor *color, UIImageRenderingMode mode) {
-    (void)color;
-    return [self imageWithRenderingMode:mode];
+    (void)_cmd;
+    return ReynardRenderTintedImage(self, color, mode);
 }
 
 static UIImage *ReynardCompatImageWithConfiguration(UIImage *self, SEL _cmd, id configuration) {
@@ -306,10 +324,10 @@ static const void *kReynardIOS12UsesFallbackSurfaceKey = &kReynardIOS12UsesFallb
     UIColor *fallbackColor = nil;
     if (raw >= 6) {
         // Map iOS 13+ system material styles to iOS 12 equivalents and tag a lightweight solid fallback color
-        if (raw == 11 || raw == 12 || raw == 13 || raw == 14 || raw == 15) {
+        if (raw >= 16 && raw <= 20) {
             mapped = UIBlurEffectStyleDark;
             fallbackColor = [UIColor colorWithWhite:0.14 alpha:0.95];
-        } else if (raw == 6 || raw == 16) {
+        } else if (raw == 6 || raw == 11) {
             mapped = UIBlurEffectStyleExtraLight;
             fallbackColor = [UIColor colorWithWhite:0.98 alpha:0.96];
         } else {

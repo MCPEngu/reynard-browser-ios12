@@ -112,6 +112,7 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
             preferredDisplayMode = visible ? .allVisible : .primaryHidden
         }
         updateBrowserLayoutIfNeeded()
+        menuController.refreshSidebarButton()
     }
     
     func toggleVisibility() {
@@ -119,7 +120,8 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
     }
     
     func collapse(from sourceView: UIView?) {
-        guard !UIAccessibility.isReduceMotionEnabled,
+        guard reynardIsAtLeastIOS(14),
+              !UIAccessibility.isReduceMotionEnabled,
               let sourceView,
               contentController.sidebarContentViewController.isViewLoaded,
               let containerView = viewIfLoaded,
@@ -151,8 +153,9 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
     }
     
     func refreshVisibility() {
-        sidebarVisible = displayMode != .secondaryOnly
+        sidebarVisible = isDisplayModeVisible(displayMode)
         updateBrowserLayoutIfNeeded()
+        menuController.refreshSidebarButton()
     }
     
     // MARK: - Sections
@@ -181,11 +184,19 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
     // MARK: - UISplitViewControllerDelegate
     
     func splitViewController(_ svc: UISplitViewController, willChangeTo displayMode: UISplitViewController.DisplayMode) {
-        sidebarVisible = displayMode != .secondaryOnly
+        sidebarVisible = isDisplayModeVisible(displayMode)
         updateBrowserLayoutIfNeeded()
+        menuController.refreshSidebarButton()
         if !sidebarVisible {
             menuNavigationController.view.endEditing(true)
         }
+    }
+
+    private func isDisplayModeVisible(_ mode: UISplitViewController.DisplayMode) -> Bool {
+        if reynardIsAtLeastIOS(14) {
+            return mode != .secondaryOnly
+        }
+        return mode == .allVisible || mode == .primaryOverlay
     }
     
     // MARK: - Notifications
@@ -242,8 +253,11 @@ final class SidebarViewController: UISplitViewController, UISplitViewControllerD
             setViewController(browserNavigationController, for: .secondary)
             menuNavigationController.loadViewIfNeeded()
         } else {
+            minimumPrimaryColumnWidth = UX.minimumPrimaryWidth
+            maximumPrimaryColumnWidth = UX.maximumPrimaryWidth
             preferredDisplayMode = .primaryHidden
             viewControllers = [primaryNavigationController, browserNavigationController]
+            menuNavigationController.loadViewIfNeeded()
         }
     }
     

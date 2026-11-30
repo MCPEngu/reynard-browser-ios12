@@ -69,7 +69,7 @@ final class AddressBar: UIView {
         case suggestion(committedText: String, submissionText: String)
     }
     
-    private enum ContentState {
+    private enum ContentState: Equatable {
         case placeholder
         case page(NSAttributedString)
         case typedText
@@ -94,11 +94,13 @@ final class AddressBar: UIView {
         case muted
     }
     
-    private struct RenderModel {
+    private struct RenderModel: Equatable {
         let content: ContentState
         let leadingButton: LeadingButtonState
         let trailingButton: TrailingButtonState
         let secondaryTrailingButton: SecondaryTrailingButtonState
+        let isReaderActive: Bool
+        let hasLeadingMenu: Bool
     }
     
     private final class PasteAndGoMenuState {
@@ -132,6 +134,7 @@ final class AddressBar: UIView {
     private var preserveAutocompleteAfterResign = false
     private var addonsMenuStorage: AnyObject?
     private var isReaderActive = false
+    private var lastAppliedRenderModel: RenderModel?
 
     @available(iOS 13.0, *)
     private var addonsMenu: UIMenu? {
@@ -316,6 +319,17 @@ final class AddressBar: UIView {
         keyCommandHintTimer?.invalidate()
         NotificationCenter.default.removeObserver(self)
     }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let backgroundBounds = addressBarBackground.bounds
+        if !backgroundBounds.isEmpty {
+            addressBarBackground.layer.shadowPath = UIBezierPath(
+                roundedRect: backgroundBounds,
+                cornerRadius: UX.addressBarBackgroundCornerRadius
+            ).cgPath
+        }
+    }
     
     override var canBecomeFirstResponder: Bool {
         return textField.canBecomeFirstResponder
@@ -470,11 +484,12 @@ final class AddressBar: UIView {
         } else {
             leadingButton.legacyActionSheetHandler = { [weak self] sourceView in
                 guard let self, !self.isReaderActive else { return }
+                let liveAddonItems = self.delegate?.addressBarAddonItems(self) ?? []
                 AddressBarMenu.presentLegacyMenu(
                     from: sourceView,
                     selectedURL: url,
                     usesDesktopWebsite: usesDesktopWebsite,
-                    addonItems: addonItems,
+                    addonItems: liveAddonItems,
                     isReaderable: readerMode.isReaderable,
                     onShowReader: { [weak self] in
                         guard let self else { return }
@@ -511,7 +526,8 @@ final class AddressBar: UIView {
                 )
             }
         }
-        applyState()
+        lastAppliedRenderModel = nil
+        applyState(force: true)
     }
     
     func updateAudioButton(isVisible: Bool, isMuted: Bool) {
@@ -699,7 +715,7 @@ final class AddressBar: UIView {
         clipsToBounds = false
         addressBarBackground.layer.shadowColor = UIColor.black.cgColor
         addressBarBackground.layer.shadowOpacity = UX.addressBarBackgroundShadowOpacity
-        addressBarBackground.layer.shadowRadius = UX.addressBarBackgroundShadowRadius
+        addressBarBackground.layer.shadowRadius = reynardIsAtLeastIOS(13) ? UX.addressBarBackgroundShadowRadius : 6
         addressBarBackground.layer.shadowOffset = UX.addressBarBackgroundShadowOffset
         addressBarBackground.layer.masksToBounds = false
     }
@@ -832,11 +848,14 @@ final class AddressBar: UIView {
     
     // MARK: - State Rendering
     
-    private func applyState() {
-        applyRenderModel(resolveRenderModel())
+    private func applyState(force: Bool = false) {
+        let model = resolveRenderModel()
+        if force || model != lastAppliedRenderModel {
+            lastAppliedRenderModel = model
+            applyRenderModel(model)
+            setNeedsLayout()
+        }
         applyLoadingState()
-        addressBarBackground.layer.shadowOpacity = UX.addressBarBackgroundShadowOpacity
-        setNeedsLayout()
     }
     
     private func applyLoadingState() {
@@ -852,11 +871,19 @@ final class AddressBar: UIView {
     private func resolveRenderModel() -> RenderModel {
         let content = resolveContentState()
         let trailingButton = resolveTrailingButtonState(for: content)
+        let hasLeadingMenu: Bool
+        if reynardIsAtLeastIOS(13) {
+            hasLeadingMenu = addonsMenu != nil
+        } else {
+            hasLeadingMenu = leadingButton.legacyActionSheetHandler != nil
+        }
         return RenderModel(
             content: content,
             leadingButton: resolveLeadingButtonState(for: content),
             trailingButton: trailingButton,
-            secondaryTrailingButton: audioButtonState
+            secondaryTrailingButton: audioButtonState,
+            isReaderActive: isReaderActive,
+            hasLeadingMenu: hasLeadingMenu
         )
     }
     
@@ -962,6 +989,13 @@ final class AddressBar: UIView {
         delegate?.addressBarDidRequestReader(self)
     }
     
+    private func addressBarSymbol(named name: String) -> UIImage? {
+        if reynardIsAtLeastIOS(13) {
+            return UIImage(named: name)
+        }
+        return UIImage.reynardSymbol(named: name, pointSize: 14, weight: .medium)
+    }
+
     private func applyLeadingButtonState(_ state: LeadingButtonState) {
         leadingButton.isEnabled = state != .disabled
         guard state != .hidden else {
@@ -977,7 +1011,7 @@ final class AddressBar: UIView {
         leadingButton.isHidden = false
         if state == .search {
             leadingButton.tintColor = .secondaryLabel
-            leadingButton.setImage(UIImage(named: "reynard.magnifyingglass"), for: .normal)
+            leadingButton.setImage(addressBarSymbol(named: "reynard.magnifyingglass"), for: .normal)
             if reynardIsAtLeastIOS(13) {
                 leadingButton.setMenuPreservingPresentation(nil)
             }
@@ -988,14 +1022,14 @@ final class AddressBar: UIView {
         if reynardIsAtLeastIOS(13) {
             if state == .disabled {
                 leadingButton.tintColor = .secondaryLabel
-                leadingButton.setImage(UIImage(named: "reynard.list.bullet.below.rectangle"), for: .normal)
+                leadingButton.setImage(addressBarSymbol(named: "reynard.list.bullet.below.rectangle"), for: .normal)
                 leadingButton.setMenuPreservingPresentation(nil)
                 leadingButton.isUserInteractionEnabled = false
                 return
             }
             
             leadingButton.tintColor = .label
-            leadingButton.setImage(UIImage(named: isReaderActive ? "reynard.text.page" : "reynard.list.bullet.below.rectangle"), for: .normal)
+            leadingButton.setImage(addressBarSymbol(named: isReaderActive ? "reynard.text.page" : "reynard.list.bullet.below.rectangle"), for: .normal)
             if reynardIsAtLeastIOS(14) {
                 leadingButton.showsMenuAsPrimaryAction = !isReaderActive
             }
@@ -1004,13 +1038,13 @@ final class AddressBar: UIView {
         } else {
             if state == .disabled {
                 leadingButton.tintColor = .secondaryLabel
-                leadingButton.setImage(UIImage(named: "reynard.list.bullet.below.rectangle"), for: .normal)
+                leadingButton.setImage(addressBarSymbol(named: "reynard.list.bullet.below.rectangle"), for: .normal)
                 leadingButton.isUserInteractionEnabled = false
                 return
             }
             
             leadingButton.tintColor = .label
-            leadingButton.setImage(UIImage(named: isReaderActive ? "reynard.text.page" : "reynard.list.bullet.below.rectangle"), for: .normal)
+            leadingButton.setImage(addressBarSymbol(named: isReaderActive ? "reynard.text.page" : "reynard.list.bullet.below.rectangle"), for: .normal)
             leadingButton.isUserInteractionEnabled = isReaderActive || leadingButton.legacyActionSheetHandler != nil
         }
     }
@@ -1023,7 +1057,7 @@ final class AddressBar: UIView {
         guard visible else {
             return
         }
-        trailingButton.setImage(UIImage(named: state == .stop ? "reynard.xmark" : "reynard.arrow.clockwise"), for: .normal)
+        trailingButton.setImage(addressBarSymbol(named: state == .stop ? "reynard.xmark" : "reynard.arrow.clockwise"), for: .normal)
     }
     
     private func applySecondaryTrailingButtonState(_ state: SecondaryTrailingButtonState) {

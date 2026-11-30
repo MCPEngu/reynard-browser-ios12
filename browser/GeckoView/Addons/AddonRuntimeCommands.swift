@@ -38,8 +38,8 @@ public extension AddonRuntime {
         return installedAddons
     }
     
-    func addon(byID id: String) async throws -> Addon? {
-        if let cached = addonsByID[id] {
+    func addon(byID id: String, forceRefresh: Bool = false) async throws -> Addon? {
+        if !forceRefresh, let cached = addonsByID[id] {
             return cached
         }
         
@@ -75,17 +75,23 @@ public extension AddonRuntime {
     }
     
     func enable(_ addon: Addon, source: AddonEnableSource = .user) async throws -> Addon {
-        try await mutateAddon(
+        let updatedAddon = try await mutateAddon(
             type: "GeckoView:WebExtension:Enable",
             message: ["webExtensionId": addon.id, "source": source.rawValue]
         )
+        notifyActionDelegateAttached(for: updatedAddon, force: true)
+        return updatedAddon
     }
     
     func disable(_ addon: Addon, source: AddonEnableSource = .user) async throws -> Addon {
-        try await mutateAddon(
+        let updatedAddon = try await mutateAddon(
             type: "GeckoView:WebExtension:Disable",
             message: ["webExtensionId": addon.id, "source": source.rawValue]
         )
+        clearActionDelegateAttachment(for: updatedAddon.id)
+        updatedAddon.browserAction = nil
+        updatedAddon.pageAction = nil
+        return updatedAddon
     }
     
     func setAllowedInPrivateBrowsing(_ addon: Addon, allowed: Bool) async throws -> Addon {

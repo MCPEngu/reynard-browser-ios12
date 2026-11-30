@@ -18,6 +18,7 @@ final class SidebarActionCell: UICollectionViewCell {
     private let iconView: UIImageView = {
         let view = UIImageView()
         view.translatesAutoresizingMaskIntoConstraints = false
+        view.contentMode = .scaleAspectFit
         view.tintColor = .label
         if reynardIsAtLeastIOS(13) {
             view.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
@@ -48,7 +49,7 @@ final class SidebarActionCell: UICollectionViewCell {
     
     func configure(title: String, symbolName: String) {
         titleLabel.text = title
-        iconView.image = UIImage(named: symbolName)
+        iconView.image = UIImage.reynardSymbol(named: symbolName, pointSize: UX.iconSize, weight: .regular)
     }
     
     private func configureAppearance() {

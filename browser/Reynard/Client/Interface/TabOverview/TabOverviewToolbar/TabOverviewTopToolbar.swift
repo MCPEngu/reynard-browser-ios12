@@ -86,6 +86,9 @@ final class TabOverviewTopToolbar: UIView {
         actionButtonStackView.spacing = UX.actionButtonSpacing
         tabModeControl.translatesAutoresizingMaskIntoConstraints = false
         tabModeControl.selectedSegmentIndex = TabOverview.Mode.regularTabs.rawValue
+        if !reynardIsAtLeastIOS(13) {
+            tabModeControl.tintColor = .label
+        }
     }
     
     private func configureHierarchy() {

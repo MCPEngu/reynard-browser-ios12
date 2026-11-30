@@ -52,6 +52,12 @@ enum RuntimePreferences {
                 "gfx.webrender.batched-texture-uploads": true
             ])
         }
+
+        if !reynardIsAtLeastIOS(13), !UIAccessibility.isVoiceOverRunning {
+            GeckoRuntime.setDefaultPrefs([
+                "accessibility.force_disabled": 1
+            ])
+        }
         
         // Disable mobile viewport on iPad
         if UIDevice.current.userInterfaceIdiom == .pad {

@@ -46,6 +46,7 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
     private let session: GeckoSession
     private lazy var promptCoordinator = PromptCoordinator(presenter: PromptPresenter(window: { [weak self] in self?.view.window }))
     private var outsideTapGestureRecognizer: UITapGestureRecognizer?
+    private weak var legacySheetContainerView: UIView?
     private var hasClosedSession = false
     private var hasNotifiedDismissal = false
     
@@ -76,6 +77,7 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
         super.init(nibName: nil, bundle: nil)
         if case .popover = presentation {
             modalPresentationStyle = .popover
+            preferredContentSize = CGSize(width: UX.popoverMaximumWidth, height: 520)
         } else if reynardIsAtLeastIOS(26) {
             modalPresentationStyle = .pageSheet
             configureModernSheetPresentation()
@@ -100,6 +102,16 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         updatePopoverContentSize()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if let legacySheetContainerView, !legacySheetContainerView.bounds.isEmpty {
+            legacySheetContainerView.layer.shadowPath = UIBezierPath(
+                roundedRect: legacySheetContainerView.bounds,
+                cornerRadius: UX.sheetCornerRadius
+            ).cgPath
+        }
     }
     
     override func viewDidAppear(_ animated: Bool) {
@@ -170,6 +182,7 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
     
     private func configureLegacySheetView() {
         let containerView = makeContainerView()
+        legacySheetContainerView = containerView
         let sheetView = makeSheetView()
         let closeButton = makeCloseButton()
         
@@ -312,7 +325,7 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
     
     private func makeCloseButton() -> UIButton {
         let button = UIButton(type: .system)
-        button.setImage(UIImage(named: "reynard.xmark"), for: .normal)
+        button.setImage(UIImage.reynardSymbol(named: "reynard.xmark", pointSize: 16, weight: .regular), for: .normal)
         button.tintColor = .label
         button.translatesAutoresizingMaskIntoConstraints = false
         button.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
@@ -404,6 +417,12 @@ final class AddonPopupViewController: UIViewController, ContentDelegate, Navigat
     }
     
     nonisolated func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        Task { @MainActor [weak self] in
+            self?.notifyDismissalIfNeeded()
+        }
+    }
+
+    nonisolated func popoverPresentationControllerDidDismissPopover(_ popoverPresentationController: UIPopoverPresentationController) {
         Task { @MainActor [weak self] in
             self?.notifyDismissalIfNeeded()
         }

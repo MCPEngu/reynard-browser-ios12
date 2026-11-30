@@ -55,7 +55,7 @@ final class LibraryActionButton: UIButton {
             configuration.contentInsets = .zero
             self.configuration = configuration
         } else {
-            setImage(UIImage(named: iconName), for: .normal)
+            setImage(UIImage.reynardSymbol(named: iconName, pointSize: 17, weight: .regular), for: .normal)
             backgroundColor = .quaternarySystemFill
         }
     }

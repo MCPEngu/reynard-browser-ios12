@@ -656,30 +656,43 @@ final class BookmarksViewController: UIViewController, UITableViewDataSource, UI
                     popover.sourceRect = CGRect(x: anchorView.bounds.midX, y: anchorView.bounds.midY, width: 1, height: 1)
                 }
             }
-            self.present(alert, animated: true)
+            self.reynardPresentWhenReady(alert, animated: true)
         }
 
         let menu = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        menu.addAction(UIAlertAction(title: NSLocalizedString("Sort By", comment: ""), style: .default) { [weak self] _ in
-            guard let self else { return }
-            let selectedOrder = Prefs.BookmarkSettings.sortOrders
-            let sortOptions: [(title: String, order: BookmarkSortOrder)] = [
-                (NSLocalizedString("None", comment: "Sort option"), .none),
-                (NSLocalizedString("Date Added", comment: "Sort option"), .date_added),
-                (NSLocalizedString("Name", comment: "Sort option"), .name),
-                (NSLocalizedString("Address", comment: "Sort option"), .address),
-            ]
-            let sortSheet = UIAlertController(title: NSLocalizedString("Sort By", comment: ""), message: nil, preferredStyle: .actionSheet)
-            for option in sortOptions {
-                let prefix = option.order == selectedOrder ? "✓ " : ""
-                sortSheet.addAction(UIAlertAction(title: prefix + option.title, style: .default) { [weak self] _ in
-                    Prefs.BookmarkSettings.sortOrders = option.order
-                    self?.reloadBookmarkRows()
-                    self?.updateBookmarkMenu()
-                })
+        menu.addAction(UIAlertAction(title: NSLocalizedString("Sort By", comment: ""), style: .default) { [weak self, weak menu] _ in
+            let presentSortSheet = { [weak self] in
+                guard let self else { return }
+                let selectedOrder = Prefs.BookmarkSettings.sortOrders
+                let sortOptions: [(title: String, order: BookmarkSortOrder)] = [
+                    (NSLocalizedString("None", comment: "Sort option"), .none),
+                    (NSLocalizedString("Date Added", comment: "Sort option"), .date_added),
+                    (NSLocalizedString("Name", comment: "Sort option"), .name),
+                    (NSLocalizedString("Address", comment: "Sort option"), .address),
+                ]
+                let sortSheet = UIAlertController(title: NSLocalizedString("Sort By", comment: ""), message: nil, preferredStyle: .actionSheet)
+                for option in sortOptions {
+                    let prefix = option.order == selectedOrder ? "✓ " : ""
+                    sortSheet.addAction(UIAlertAction(title: prefix + option.title, style: .default) { [weak self] _ in
+                        Prefs.BookmarkSettings.sortOrders = option.order
+                        self?.reloadBookmarkRows()
+                        self?.updateBookmarkMenu()
+                    })
+                }
+                sortSheet.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
+                presentAlert(sortSheet)
             }
-            sortSheet.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
-            presentAlert(sortSheet)
+            if let coordinator = menu?.transitionCoordinator {
+                coordinator.animate(alongsideTransition: nil) { _ in
+                    DispatchQueue.main.async {
+                        presentSortSheet()
+                    }
+                }
+            } else {
+                DispatchQueue.main.async {
+                    presentSortSheet()
+                }
+            }
         })
         let foldersPrefix = Prefs.BookmarkSettings.placeFoldersOnTop ? "✓ " : ""
         menu.addAction(UIAlertAction(title: foldersPrefix + NSLocalizedString("Show Folders on Top", comment: ""), style: .default) { [weak self] _ in

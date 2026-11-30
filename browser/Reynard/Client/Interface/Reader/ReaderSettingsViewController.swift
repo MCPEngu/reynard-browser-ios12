@@ -248,7 +248,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     }
     
     private func configureFontButton() {
-        fontButton.setImage(UIImage(named: "reynard.chevron.up.chevron.down"), for: .normal)
+        fontButton.setImage(UIImage.reynardSymbol(named: "reynard.chevron.up.chevron.down", pointSize: UX.fontChevronSize, weight: .medium), for: .normal)
         fontButton.reynardSetPreferredSymbolConfiguration(pointSize: UX.fontChevronSize, weight: .medium)
         fontButton.setTitleColor(.label, for: .normal)
         fontButton.semanticContentAttribute = .forceRightToLeft
@@ -293,6 +293,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
     
     private func makeHideReaderButton() -> UIButton {
         let hide = makeButton(image: "reynard.text.page.slash.fill", label: NSLocalizedString("Hide Reader", comment: ""), action: #selector(hideReader))
+        hide.setImage(UIImage.reynardSymbol(named: "reynard.text.page.slash.fill", pointSize: UX.hideReaderSymbolSize, weight: .regular), for: .normal)
         hide.setTitle(" " + NSLocalizedString("Hide Reader", comment: ""), for: .normal)
         hide.titleLabel?.font = .systemFont(ofSize: UX.hideReaderFontSize, weight: .regular)
         hide.reynardSetPreferredSymbolConfiguration(pointSize: UX.hideReaderSymbolSize, weight: .regular)
@@ -320,7 +321,7 @@ final class ReaderSettingsViewController: UIViewController, UIPopoverPresentatio
             button.layer.borderColor = colors.foreground.withAlphaComponent(0.18).cgColor
             button.addTarget(self, action: #selector(themeSelected(_:)), for: .touchUpInside)
             
-            let check = UIImageView(image: UIImage(named: "reynard.checkmark"))
+            let check = UIImageView(image: UIImage.reynardSymbol(named: "reynard.checkmark", pointSize: 18, weight: .regular))
             check.tintColor = colors.foreground
             check.contentMode = .scaleAspectFit
             

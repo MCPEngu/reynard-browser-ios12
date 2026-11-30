@@ -140,6 +140,45 @@ struct LegacyActionSheetItem {
 }
 
 extension UIViewController {
+    func reynardPresentWhenReady(
+        _ viewControllerToPresent: UIViewController,
+        animated: Bool,
+        attemptsRemaining: Int = 10
+    ) {
+        if let presented = presentedViewController {
+            if presented.isBeingDismissed, attemptsRemaining > 0 {
+                if let coordinator = presented.transitionCoordinator {
+                    coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+                        DispatchQueue.main.async {
+                            self?.reynardPresentWhenReady(
+                                viewControllerToPresent,
+                                animated: animated,
+                                attemptsRemaining: attemptsRemaining - 1
+                            )
+                        }
+                    }
+                } else {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                        self?.reynardPresentWhenReady(
+                            viewControllerToPresent,
+                            animated: animated,
+                            attemptsRemaining: attemptsRemaining - 1
+                        )
+                    }
+                }
+                return
+            }
+
+            let top = UIApplication.shared.topViewController(from: self)
+            if top !== self, top.presentedViewController == nil {
+                top.present(viewControllerToPresent, animated: animated)
+            }
+            return
+        }
+
+        present(viewControllerToPresent, animated: animated)
+    }
+
     func presentLegacyActionSheet(
         title: String? = nil,
         message: String? = nil,
@@ -150,8 +189,18 @@ extension UIViewController {
         guard !items.isEmpty else { return }
         let alert = UIAlertController(title: title, message: message, preferredStyle: .actionSheet)
         for item in items {
-            alert.addAction(UIAlertAction(title: item.title, style: item.style) { _ in
-                item.handler()
+            alert.addAction(UIAlertAction(title: item.title, style: item.style) { [weak alert] _ in
+                if let coordinator = alert?.transitionCoordinator {
+                    coordinator.animate(alongsideTransition: nil) { _ in
+                        DispatchQueue.main.async {
+                            item.handler()
+                        }
+                    }
+                } else {
+                    DispatchQueue.main.async {
+                        item.handler()
+                    }
+                }
             })
         }
         alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel))
@@ -166,6 +215,6 @@ extension UIViewController {
                 height: 1
             )
         }
-        present(alert, animated: true)
+        reynardPresentWhenReady(alert, animated: true)
     }
 }

@@ -256,7 +256,7 @@ final class AppearancePreferencesViewController: SettingsTableViewController {
         let position = addressBarPosition ?? displayedAddressBarPosition
         switch section {
         case .appAppearance:
-            return [.appAppearance]
+            return reynardIsAtLeastIOS(13) ? [.appAppearance] : []
         case .addressBar:
             if UIDevice.current.userInterfaceIdiom == .pad {
                 return [.showFullWebsiteAddress]

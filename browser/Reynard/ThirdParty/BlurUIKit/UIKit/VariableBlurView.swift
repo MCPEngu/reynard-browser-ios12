@@ -130,6 +130,12 @@ public class VariableBlurView: UIView {
         backgroundColor = .clear
         clipsToBounds = false
         
+        if !reynardIsAtLeastIOS(13) {
+            blurEffectView.effect = nil
+            blurEffectView.isHidden = true
+            return
+        }
+        
         // Add the visual effect view as a subview
         addSubview(blurEffectView)
         
@@ -177,7 +183,7 @@ public class VariableBlurView: UIView {
     // Subviews are cached via weak references and re-looked-up when needed, since
     // UIVisualEffectView may rebuild its subview hierarchy on trait changes.
     private func configureView() {
-        guard superview != nil else { return }
+        guard superview != nil, reynardIsAtLeastIOS(13) else { return }
         
         // Find the overlay view (The one that lightens or darkens these blur views) and hide it.
         if overlayView == nil {
@@ -213,7 +219,7 @@ public class VariableBlurView: UIView {
     
     // Update the parameters of the blur filter when the state in this view changes
     private func updateBlurFilter() {
-        guard let gradientMaskImage, let variableBlurFilter = BlurFilterProvider.blurFilter(named: "variableBlur") else { return }
+        guard reynardIsAtLeastIOS(13), let gradientMaskImage, let variableBlurFilter = BlurFilterProvider.blurFilter(named: "variableBlur") else { return }
         variableBlurFilter.setValue(gradientMaskImage, forKey: "inputMaskImage")
         variableBlurFilter.setValue(maximumBlurRadius, forKey: "inputRadius")
         variableBlurFilter.setValue(true, forKey: "inputNormalizeEdges")

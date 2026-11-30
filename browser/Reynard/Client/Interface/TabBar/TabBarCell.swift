@@ -107,7 +107,7 @@ final class TabBarCell: UICollectionViewCell {
             }
         }
         button.translatesAutoresizingMaskIntoConstraints = false
-        button.setImage(UIImage(named: "reynard.xmark.circle.fill"), for: .normal)
+        button.setImage(UIImage.reynardSymbol(named: "reynard.xmark.circle.fill", pointSize: UX.tabCloseButtonSymbolPointSize, weight: .regular), for: .normal)
         button.reynardSetPreferredSymbolConfiguration(pointSize: UX.tabCloseButtonSymbolPointSize, weight: .regular)
         button.tintColor = .secondaryLabel
         button.isHidden = true

@@ -80,11 +80,15 @@ pref("dom.webgpu.enabled", false);
 pref("dom.webgpu.service-workers.enabled", false);
 
 // Small memory cache + tighter image, media, and SpiderMonkey GC caps for dual-core 1 GB devices
+pref("browser.sessionhistory.max_total_viewers", 1);
 pref("browser.cache.memory.enable", true);
-pref("browser.cache.memory.capacity", 8192);
-pref("browser.cache.memory.max_entry_size", 2048);
-pref("image.mem.max_decoded_image_kb", 16384);
-pref("image.mem.surfacecache.max_size_kb", 16384);
+pref("browser.cache.memory.capacity", 16384);
+pref("browser.cache.memory.max_entry_size", 4096);
+pref("browser.cache.disk.smart_size.enabled", false);
+pref("browser.cache.disk.capacity", 32768);
+pref("browser.cache.disk.max_entry_size", 4096);
+pref("image.mem.max_decoded_image_kb", 24576);
+pref("image.mem.surfacecache.max_size_kb", 24576);
 pref("media.memory_cache_max_size", 16384);
 pref("media.cache_size", 16384);
 // Enable VP9 in MediaSource Extensions (defaults to false on mobile) and H.265 in WebCodecs
@@ -92,15 +96,61 @@ pref("media.mediasource.vp9.enabled", true);
 pref("dom.media.webcodecs.h265.enabled", true);
 // Enable bundled FFmpeg (libavcodec) software fallback for codecs/profiles unsupported by Apple A7 VideoToolbox/AudioToolbox
 pref("media.ffmpeg.enabled", true);
-pref("javascript.options.mem.high_water_mark", 32);
-pref("javascript.options.mem.nursery.max_kb", 4096);
-pref("javascript.options.mem.gc_allocation_threshold_mb", 8);
-pref("javascript.options.mem.gc_high_frequency_small_heap_growth", 120);
-pref("javascript.options.mem.gc_high_frequency_large_heap_growth", 115);
-pref("javascript.options.mem.gc_low_frequency_heap_growth", 115);
-pref("javascript.options.mem.gc_balanced_heap_growth", 120);
+pref("media.hardware-video-decoding.enabled", true);
+// Balanced SpiderMonkey GC thresholds (stop continuous GC thrashing on modern JS while staying safe under 384 MB helper Jetsam)
+pref("javascript.options.mem.high_water_mark", 64);
+pref("javascript.options.mem.nursery.max_kb", 8192);
+pref("javascript.options.mem.gc_allocation_threshold_mb", 16);
+pref("javascript.options.mem.gc_high_frequency_small_heap_growth", 180);
+pref("javascript.options.mem.gc_high_frequency_large_heap_growth", 140);
+pref("javascript.options.mem.gc_low_frequency_heap_growth", 150);
+pref("javascript.options.mem.gc_balanced_heap_growth", 150);
+pref("javascript.options.mem.gc_incremental_slice_ms", 5);
+pref("javascript.options.mem.gc_compacting", true);
 pref("javascript.options.mem.gc_max_helper_threads", 2);
 pref("javascript.options.mem.gc_parallel_marking", false);
+
+// Faster initial paint, WebRender PowerVR G6430 partial present, network & background throttling
+pref("nglayout.initialpaint.delay", 0);
+pref("nglayout.initialpaint.delay_in_oopif", 0);
+pref("content.notify.interval", 100000);
+pref("content.notify.ontimer", true);
+pref("gfx.webrender.allow-partial-present-buffer-age", true);
+pref("gfx.webrender.max-partial-present-rects", 1);
+pref("gfx.webrender.batches.lookback", 10);
+pref("gfx.webrender.quality.force-subpixel-aa-where-possible", false);
+pref("dom.min_background_timeout_value", 5000);
+pref("dom.timeout.throttling_delay", 5000);
+pref("dom.ipc.processPriorityManager.backgroundUsesEcoQoS", true);
+pref("network.http.max-persistent-connections-per-server", 6);
+pref("network.buffer.cache.size", 32768);
+pref("network.buffer.cache.count", 24);
+pref("network.http.pacing.requests.enabled", false);
+
+// Disable desktop telemetry, experiments, ML & SafeBrowsing background bloat (preserves Tracking Protection & Add-ons)
+pref("toolkit.telemetry.enabled", false);
+pref("toolkit.telemetry.unified", false);
+pref("toolkit.telemetry.archive.enabled", false);
+pref("toolkit.telemetry.reportingpolicy.firstRun", false);
+pref("datareporting.healthreport.uploadEnabled", false);
+pref("datareporting.policy.dataSubmissionEnabled", false);
+pref("datareporting.usage.uploadEnabled", false);
+pref("telemetry.fog.init_on_shutdown", false);
+pref("app.normandy.enabled", false);
+pref("app.shield.optoutstudies.enabled", false);
+pref("messaging-system.rsexperimentloader.enabled", false);
+pref("browser.ping-centre.telemetry", false);
+pref("browser.discovery.enabled", false);
+pref("dom.private-attribution.submission.enabled", false);
+pref("captchadetection.enabled", false);
+pref("browser.safebrowsing.malware.enabled", false);
+pref("browser.safebrowsing.phishing.enabled", false);
+pref("browser.safebrowsing.downloads.enabled", false);
+pref("browser.safebrowsing.downloads.remote.enabled", false);
+pref("browser.translations.enable", false);
+pref("browser.ml.enable", false);
+pref("browser.ml.chat.enabled", false);
+pref("services.settings.poll_interval", 604800);
 EOF
 fi
 

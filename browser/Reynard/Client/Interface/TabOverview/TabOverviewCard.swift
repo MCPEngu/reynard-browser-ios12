@@ -103,7 +103,7 @@ final class TabOverviewCard: UICollectionViewCell {
         }
         button.translatesAutoresizingMaskIntoConstraints = false
         button.touchTargetScale = UX.closeButtonTouchTargetScale
-        button.setImage(UIImage(named: "reynard.xmark"), for: .normal)
+        button.setImage(UIImage.reynardSymbol(named: "reynard.xmark", pointSize: UX.closeButtonSymbolPointSize, weight: .medium), for: .normal)
         button.reynardSetPreferredSymbolConfiguration(pointSize: UX.closeButtonSymbolPointSize, weight: .medium)
         button.backgroundColor = .systemGray.withAlphaComponent(UX.closeButtonBackgroundAlpha)
         button.tintColor = .white
@@ -160,6 +160,17 @@ final class TabOverviewCard: UICollectionViewCell {
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let shadowBounds = webpagePreviewShadowView.bounds
+        if !shadowBounds.isEmpty {
+            webpagePreviewShadowView.layer.shadowPath = UIBezierPath(
+                roundedRect: shadowBounds,
+                cornerRadius: UX.webpagePreviewCornerRadius
+            ).cgPath
+        }
     }
     
     override func dragStateDidChange(_ dragState: UICollectionViewCell.DragState) {

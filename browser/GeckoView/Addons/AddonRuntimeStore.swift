@@ -14,9 +14,13 @@ extension AddonRuntime {
         }
     }
     
-    func notifyActionDelegateAttached(for addon: Addon) {
+    func notifyActionDelegateAttached(for addon: Addon, force: Bool = false) {
         guard delegate != nil,
-              !attachedActionDelegateAddonIDs.contains(addon.id) else {
+              addon.metaData.enabled else {
+            return
+        }
+        let needsAction = addon.browserAction == nil && addon.pageAction == nil
+        guard force || !attachedActionDelegateAddonIDs.contains(addon.id) || needsAction else {
             return
         }
         
@@ -25,6 +29,10 @@ extension AddonRuntime {
             type: "GeckoView:ActionDelegate:Attached",
             message: ["extensionId": addon.id]
         )
+    }
+    
+    func clearActionDelegateAttachment(for addonID: String) {
+        attachedActionDelegateAddonIDs.remove(addonID)
     }
     
     func upsertAddon(from dictionary: [String: Any?]) -> Addon {

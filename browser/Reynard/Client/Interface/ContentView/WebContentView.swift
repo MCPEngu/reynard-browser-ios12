@@ -274,7 +274,7 @@ final class WebContentView: UIView, UIScrollViewDelegate {
         }
         
         if !reynardIsAtLeastIOS(13) {
-            let maxDimension: CGFloat = 512
+            let maxDimension: CGFloat = 320
             let scale = min(1.0, maxDimension / max(captureBounds.width, captureBounds.height))
             let targetSize = CGSize(
                 width: max(1, floor(captureBounds.width * scale)),

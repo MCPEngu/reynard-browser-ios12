@@ -121,7 +121,23 @@ extension AddonRuntime {
                 delegate?.addonController(self, didUpdate: removedAddon)
             }
             return nil
-        case .optionalPermissionsChanged, .ready, .disabling, .disabled, .enabling, .enabled, .uninstalling, .installing, .installed:
+        case .disabling, .disabled:
+            if let extensionDictionary = message?["extension"] as? [String: Any?] {
+                let addon = upsertAddon(from: extensionDictionary)
+                clearActionDelegateAttachment(for: addon.id)
+                addon.browserAction = nil
+                addon.pageAction = nil
+                delegate?.addonController(self, didUpdate: addon)
+            }
+            return nil
+        case .ready, .enabled, .installed:
+            if let extensionDictionary = message?["extension"] as? [String: Any?] {
+                let addon = upsertAddon(from: extensionDictionary)
+                notifyActionDelegateAttached(for: addon, force: true)
+                delegate?.addonController(self, didUpdate: addon)
+            }
+            return nil
+        case .optionalPermissionsChanged, .enabling, .uninstalling, .installing:
             if let extensionDictionary = message?["extension"] as? [String: Any?] {
                 let addon = upsertAddon(from: extensionDictionary)
                 delegate?.addonController(self, didUpdate: addon)

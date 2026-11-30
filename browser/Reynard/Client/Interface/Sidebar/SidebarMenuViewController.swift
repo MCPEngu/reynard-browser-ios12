@@ -26,6 +26,8 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     
     private lazy var sidebarButton: UIButton = {
         let button = ToolbarButton(buttonType: .sidebar, target: self, action: #selector(collapseFromRoot))
+        button.frame = CGRect(x: 0, y: 0, width: UX.sidebarButtonSize, height: UX.sidebarButtonSize)
+        button.tintColor = .label
         button.widthAnchor.constraint(equalToConstant: UX.sidebarButtonSize).isActive = true
         button.heightAnchor.constraint(equalToConstant: UX.sidebarButtonSize).isActive = true
         return button
@@ -196,10 +198,7 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     // MARK: - Navigation Items
     
     func refreshSidebarButton() {
-        guard let viewController = navigationController?.topViewController else {
-            return
-        }
-        
+        let viewController = navigationController?.topViewController ?? self
         refreshSidebarButton(for: viewController)
     }
     
@@ -234,6 +233,8 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     
     private func makeSidebarButton(action: Selector) -> UIButton {
         let button = ToolbarButton(buttonType: .sidebar, target: self, action: action)
+        button.frame = CGRect(x: 0, y: 0, width: UX.sidebarButtonSize, height: UX.sidebarButtonSize)
+        button.tintColor = .label
         button.widthAnchor.constraint(equalToConstant: UX.sidebarButtonSize).isActive = true
         button.heightAnchor.constraint(equalToConstant: UX.sidebarButtonSize).isActive = true
         return button
@@ -252,8 +253,12 @@ final class SidebarMenuViewController: UIViewController, UICollectionViewDataSou
     }
     
     private func configureSidebarButton(_ button: UIButton) {
-        button.setImage(splitViewController?.displayModeButtonItem.image ?? UIImage(named: "reynard.sidebar.left"), for: .normal)
+        let image = splitViewController?.displayModeButtonItem.image
+            ?? UIImage.reynardSymbol(named: "reynard.sidebar.left", pointSize: 20, weight: .regular)
+        button.setImage(image, for: .normal)
+        button.tintColor = .label
         button.accessibilityLabel = splitViewController?.displayModeButtonItem.accessibilityLabel
+            ?? NSLocalizedString("Hide Sidebar", comment: "")
     }
     
     private var standaloneSidebarButtonLeadingSpace: CGFloat {

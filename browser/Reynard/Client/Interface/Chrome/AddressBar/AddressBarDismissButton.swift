@@ -63,7 +63,7 @@ final class AddressBarDismissButton: UIButton {
         layer.masksToBounds = false
         layer.borderWidth = UX.dismissButtonBorderWidth
         updateBorderColor()
-        setImage(UIImage(named: "reynard.xmark"), for: .normal)
+        setImage(UIImage.reynardSymbol(named: "reynard.xmark", pointSize: UX.dismissButtonSymbolPointSize, weight: .regular), for: .normal)
         reynardSetPreferredSymbolConfiguration(pointSize: UX.dismissButtonSymbolPointSize, weight: .regular)
     }
     

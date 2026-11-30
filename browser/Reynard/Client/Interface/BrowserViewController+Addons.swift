@@ -27,7 +27,7 @@ extension BrowserViewController: AddonCoordinatorDelegate {
                 return
             }
             
-            UIApplication.shared.topViewController(from: self).present(viewController, animated: true)
+            UIApplication.shared.topViewController(from: self).reynardPresentWhenReady(viewController, animated: true)
         }
         
         if let popupViewController = viewController as? AddonPopupViewController,
